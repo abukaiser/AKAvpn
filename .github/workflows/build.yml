@@ -19,8 +19,10 @@ jobs:
     timeout-minutes: 30
     env:
       AKAVPN_KEYSTORE: ${{ github.workspace }}/signing/akavpn.jks
-      # Not a secret: it only unlocks the key file, which is kept in this repository's GitHub Actions cache.
-      AKAVPN_KEYSTORE_PASSWORD: akavpn-personal-build
+      # Preferred: your own permanent key, stored as repository secrets (see README).
+      # Fallback when those secrets aren't set: a key kept in the GitHub Actions cache.
+      KEYSTORE_BASE64: ${{ secrets.AKAVPN_KEYSTORE_BASE64 }}
+      AKAVPN_KEYSTORE_PASSWORD: ${{ secrets.AKAVPN_KEYSTORE_PASSWORD || 'akavpn-personal-build' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,16 +34,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       # Android only installs an update if it's signed with the same key as the installed app.
-      # The key is created on the first build and then reused from the build cache.
+      - name: Use signing key from repository secrets
+        id: secretkey
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            mkdir -p signing
+            echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$AKAVPN_KEYSTORE"
+            if ! keytool -list -keystore "$AKAVPN_KEYSTORE" -storepass "$AKAVPN_KEYSTORE_PASSWORD" -alias akavpn > /dev/null; then
+              echo "::error::The AKAVPN_KEYSTORE_BASE64 / AKAVPN_KEYSTORE_PASSWORD secrets don't match. Re-enter both exactly as given."
+              exit 1
+            fi
+            echo "Using the signing key from repository secrets."
+            echo "from_secret=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing secrets set; using the cached key instead."
+          fi
+
+      # Fallback: the key is created on the first build and then reused from the build cache.
       - name: Restore signing key
         id: signing
+        if: steps.secretkey.outputs.from_secret != 'true'
         uses: actions/cache/restore@v4
         with:
           path: signing/akavpn.jks
           key: akavpn-signing-key-v1
 
       - name: Create signing key (first build only)
-        if: steps.signing.outputs.cache-hit != 'true'
+        if: steps.secretkey.outputs.from_secret != 'true' && steps.signing.outputs.cache-hit != 'true'
         run: |
           mkdir -p signing
           keytool -genkeypair -noprompt -keystore "$AKAVPN_KEYSTORE" -storetype PKCS12 \
@@ -49,7 +68,7 @@ jobs:
             -alias akavpn -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=AKAvpn personal build"
 
       - name: Save signing key
-        if: steps.signing.outputs.cache-hit != 'true'
+        if: steps.secretkey.outputs.from_secret != 'true' && steps.signing.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: signing/akavpn.jks

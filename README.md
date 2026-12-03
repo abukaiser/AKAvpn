@@ -75,6 +75,12 @@ caches that go unused for 7 days. If yours is deleted, the next build gets a new
 it will fail with **"App not installed"** or **"package conflicts"**. If that happens, uninstall
 AKAvpn, install the new file, and import your profile again.
 
+**Permanent signing key (recommended):** add two repository secrets so the key never
+expires. Go to repository › **Settings** › **Secrets and variables** › **Actions** ›
+**New repository secret**, and add `AKAVPN_KEYSTORE_BASE64` (the key file, base64-encoded) and
+`AKAVPN_KEYSTORE_PASSWORD`. When these are set, the build uses them instead of the cache. Keep a
+private copy of the key: losing it means uninstalling and re-importing once.
+
 Building on a computer instead (needs Android Studio or the Android SDK and JDK 17+):
 `./gradlew testDebugUnitTest lintDebug assembleRelease`. The file appears in
 `app/build/outputs/apk/release/`.
