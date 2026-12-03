@@ -78,16 +78,22 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
 
       - name: Prepare download
+        id: apk
         run: |
-          cp app/build/outputs/apk/release/app-release.apk AKAvpn.apk
-          sha256sum AKAvpn.apk | tee AKAvpn.apk.sha256
+          # Version comes from the built app itself (versionName in app/build.gradle.kts).
+          VERSION=$(jq -r '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          FILE="AKAvpn-${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$FILE"
+          sha256sum "$FILE" | tee "$FILE.sha256"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AKAvpn-apk
+          name: AKAvpn-${{ steps.apk.outputs.version }}
           path: |
-            AKAvpn.apk
-            AKAvpn.apk.sha256
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -97,12 +103,22 @@ jobs:
             app/build/reports/
             app/build/test-results/
 
-      - name: Publish to the "latest" release
+      # Only builds from main become releases, so other branches can't replace your download.
+      - name: Publish release v${{ steps.apk.outputs.version }}
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apk.outputs.version }}
+          FILE: ${{ steps.apk.outputs.file }}
         run: |
+          # Re-running the same build replaces its release instead of failing.
+          gh release delete "v$VERSION" --yes --cleanup-tag || true
+          # Remove the old single "latest" release used by earlier builds.
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest AKAvpn.apk AKAvpn.apk.sha256 \
+          gh release create "v$VERSION" "$FILE" "$FILE.sha256" \
             --target "$GITHUB_SHA" \
-            --title "AKAvpn (latest build)" \
-            --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7} (build ${GITHUB_RUN_NUMBER}). On your phone, tap AKAvpn.apk to download it, then open it to install."
+            --title "AKAvpn $VERSION" \
+            --latest \
+            --notes "Version $VERSION, built from main @ ${GITHUB_SHA::7}.
+
+          **Install on your phone:** tap **$FILE** below to download it, then open it to install. It installs over your current AKAvpn and keeps your profiles."

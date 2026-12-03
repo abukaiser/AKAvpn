@@ -62,7 +62,7 @@ You'll need Android 8.0 or newer. Do all of this on your phone.
    **https://github.com/abukaiser/akavpn/releases/latest**
    *(If the page says "not found", the cloud build hasn't finished yet. Open the repository's
    **Actions** tab, wait for the green tick next to "Build AKAvpn", then try again.)*
-2. Under **Assets**, tap **AKAvpn.apk**. Your browser may warn that "this type of file can harm
+2. Under **Assets**, tap the file named like **AKAvpn-1.0.5.apk** (the number is the app version). Your browser may warn that "this type of file can harm
    your device". Tap **Download anyway**. You built this file yourself from this repository.
 3. When the download finishes, tap **Open** (or find it in the **Files** app › **Downloads**).
 4. Android will say **"For your security, your phone is not allowed to install unknown apps from
@@ -73,13 +73,16 @@ You'll need Android 8.0 or newer. Do all of this on your phone.
      If it asks to send the app for scanning, either answer is fine.
 6. Tap **Open**. You'll see **Welcome to AKAvpn** and an **Import VPN profile** button.
 
-**Updating later:** repeat these steps. A new build installs over the old one and keeps your profiles.
+**Updating later:** repeat these steps. A new version installs over the old one and keeps your profiles.
+To see which version you have, open AKAvpn › ⋮ › **About AKAvpn**. Every version is listed on the
+repository's **Releases** page, newest first.
 
 <details>
 <summary>How the cloud build works (optional)</summary>
 
 The file `.github/workflows/build.yml` tells GitHub Actions to build and test the app every time
-the code changes. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
+the code changes. Each build from `main` is published as its own release (`v1.0.N`, with the file
+`AKAvpn-1.0.N.apk`), where N is the build number. Builds from other branches are tested, but aren't published. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
 
 Android only installs an update if it's signed with the same key as the installed app. The first
 cloud build creates that key and stores it in the repository's GitHub Actions cache. GitHub deletes
