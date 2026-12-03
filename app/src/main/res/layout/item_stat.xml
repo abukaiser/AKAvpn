@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_stat"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="14dp">
+
+    <ImageView
+        android:id="@+id/statIcon"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:importantForAccessibility="no"
+        app:tint="@color/accent"
+        tools:src="@drawable/ic_schedule" />
+
+    <TextView
+        android:id="@+id/statValue"
+        style="@style/AKAvpn.Text.Stat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        tools:text="12 s ago" />
+
+    <TextView
+        android:id="@+id/statLabel"
+        style="@style/AKAvpn.Text.Small"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:maxLines="1"
+        tools:text="Last reply" />
+</LinearLayout>

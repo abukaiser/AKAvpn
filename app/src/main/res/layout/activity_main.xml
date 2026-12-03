@@ -1,74 +1,468 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@drawable/bg_gradient"
+    android:orientation="vertical">
 
+    <!-- ===================== Top bar ===================== -->
     <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:gravity="center_vertical"
+        android:minHeight="80dp"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="8dp">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/logo_desc"
+            android:src="@drawable/logo_tile" />
 
         <TextView
-            android:layout_width="wrap_content"
+            style="@style/AKAvpn.Text.AppTitle"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium"
-            android:textStyle="bold" />
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:text="@string/app_name" />
 
-        <!-- ============ First launch: no profiles yet ============ -->
-        <LinearLayout
-            android:id="@+id/emptyGroup"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/helpButton"
+            style="@style/AKAvpn.IconButton"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/help"
+            app:icon="@drawable/ic_help" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/moreButton"
+            style="@style/AKAvpn.IconButton"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/more_options"
+            app:icon="@drawable/ic_more_vert" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ===================== HOME ===================== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/pageHome"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/welcome_title"
-                android:textAppearance="?attr/textAppearanceTitleLarge" />
-
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/welcome_body"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/importFirstButton"
-                android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginTop="28dp"
-                android:text="@string/import_profile"
-                android:textSize="18sp" />
+                <!-- Welcome (no profiles yet) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/welcomeCard"
+                    style="@style/AKAvpn.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    tools:visibility="visible">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/howToButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/how_to_get" />
-        </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="24dp">
 
-        <!-- ============ Main screen ============ -->
-        <LinearLayout
-            android:id="@+id/mainGroup"
+                        <ImageView
+                            android:layout_width="112dp"
+                            android:layout_height="112dp"
+                            android:background="@drawable/bg_logo_tile"
+                            android:contentDescription="@string/logo_desc"
+                            android:padding="10dp"
+                            android:src="@drawable/logo_full" />
+
+                        <TextView
+                            style="@style/AKAvpn.Text.Display"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="24dp"
+                            android:text="@string/welcome_title" />
+
+                        <TextView
+                            style="@style/AKAvpn.Text.BodyLarge"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/welcome_body" />
+
+                        <TextView
+                            style="@style/AKAvpn.Chip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="20dp"
+                            android:maxLines="2"
+                            android:text="@string/welcome_point_1"
+                            app:drawableStartCompat="@drawable/ic_shield_check"
+                            app:drawableTint="@color/accent" />
+
+                        <TextView
+                            style="@style/AKAvpn.Chip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:maxLines="2"
+                            android:text="@string/welcome_point_2"
+                            app:drawableStartCompat="@drawable/ic_lock"
+                            app:drawableTint="@color/accent" />
+
+                        <TextView
+                            style="@style/AKAvpn.Chip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:maxLines="2"
+                            android:text="@string/welcome_point_3"
+                            app:drawableStartCompat="@drawable/ic_block"
+                            app:drawableTint="@color/accent" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/importFirstButton"
+                            style="@style/AKAvpn.Button.Primary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="28dp"
+                            android:text="@string/import_profile"
+                            app:icon="@drawable/ic_file_add" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/howToButton"
+                            style="@style/AKAvpn.Button.Link"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/how_to_get"
+                            app:icon="@drawable/ic_arrow_forward"
+                            app:iconGravity="end" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Connection hero -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/heroCard"
+                    style="@style/AKAvpn.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="24dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_status_pill"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="6dp">
+
+                            <View
+                                android:id="@+id/statusDot"
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:background="@drawable/dot" />
+
+                            <TextView
+                                android:id="@+id/statusPill"
+                                style="@style/AKAvpn.Text.Label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                tools:text="Not protected" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="20dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/statusTitle"
+                                style="@style/AKAvpn.Text.Display"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:accessibilityLiveRegion="polite"
+                                tools:text="Not connected" />
+
+                            <FrameLayout
+                                android:layout_width="104dp"
+                                android:layout_height="104dp"
+                                android:layout_marginStart="8dp">
+
+                                <!-- Halo grows from the ring outwards while connecting -->
+                                <View
+                                    android:id="@+id/ringHalo"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:alpha="0"
+                                    android:background="@drawable/ring_fill" />
+
+                                <View
+                                    android:id="@+id/ringFill"
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/ring_fill" />
+
+                                <View
+                                    android:id="@+id/ring"
+                                    android:layout_width="80dp"
+                                    android:layout_height="80dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/ring" />
+
+                                <ImageView
+                                    android:id="@+id/ringIcon"
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_shield" />
+                            </FrameLayout>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/statusDetail"
+                            style="@style/AKAvpn.Text.Body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            tools:text="Your phone is using its normal internet connection." />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/connectButton"
+                            style="@style/AKAvpn.Button.Primary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="24dp"
+                            android:minHeight="68dp"
+                            android:text="@string/connect"
+                            app:icon="@drawable/ic_power" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Error -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/errorCard"
+                    style="@style/AKAvpn.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/error_card_bg"
+                    app:strokeColor="@color/error_card_stroke"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        tools:ignore="UseCompoundDrawables"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:padding="18dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_error"
+                            app:tint="@color/status_error" />
+
+                        <TextView
+                            android:id="@+id/errorText"
+                            style="@style/AKAvpn.Text.Body"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:accessibilityLiveRegion="assertive"
+                            android:textColor="@color/text_primary"
+                            tools:text="The server didn't respond within 20 seconds." />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Selected profile -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/profileCard"
+                    style="@style/AKAvpn.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="24dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="24dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                style="@style/AKAvpn.Text.Title"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/selected_profile" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/changeProfileButton"
+                                style="@style/AKAvpn.Button.Link"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="-12dp"
+                                android:text="@string/change" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/profileName"
+                            style="@style/AKAvpn.Text.Headline"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            tools:text="wg-NL-FREE-1" />
+
+                        <TextView
+                            android:id="@+id/serverChip"
+                            style="@style/AKAvpn.Chip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            app:drawableStartCompat="@drawable/ic_globe"
+                            app:drawableTint="@color/accent"
+                            tools:text="185.107.56.1" />
+
+                        <TextView
+                            android:id="@+id/ipv6Chip"
+                            style="@style/AKAvpn.Chip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            app:drawableStartCompat="@drawable/ic_block"
+                            app:drawableTint="@color/accent"
+                            tools:text="IPv6 blocked" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Session stats -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/sessionCard"
+                    style="@style/AKAvpn.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="24dp">
+
+                        <TextView
+                            style="@style/AKAvpn.Text.Title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/this_session" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <include
+                                android:id="@+id/statReply"
+                                layout="@layout/item_stat"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1" />
+
+                            <Space
+                                android:layout_width="8dp"
+                                android:layout_height="0dp" />
+
+                            <include
+                                android:id="@+id/statDown"
+                                layout="@layout/item_stat"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1" />
+
+                            <Space
+                                android:layout_width="8dp"
+                                android:layout_height="0dp" />
+
+                            <include
+                                android:id="@+id/statUp"
+                                layout="@layout/item_stat"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    style="@style/AKAvpn.Text.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/privacy_note" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===================== PROFILES ===================== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/pageProfiles"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:orientation="vertical"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
             android:visibility="gone">
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Filled"
+                style="@style/AKAvpn.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -76,117 +470,113 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/selected_profile"
-                        android:textAppearance="?attr/textAppearanceLabelMedium" />
-
-                    <TextView
-                        android:id="@+id/profileName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textAppearance="?attr/textAppearanceTitleLarge" />
-
-                    <TextView
-                        android:id="@+id/profileDetails"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+                    android:paddingHorizontal="20dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="24dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="20dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <View
-                            android:id="@+id/statusDot"
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:background="@drawable/status_dot" />
-
                         <TextView
-                            android:id="@+id/statusText"
+                            style="@style/AKAvpn.Text.Headline"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="4dp"
                             android:layout_weight="1"
-                            android:accessibilityLiveRegion="polite"
-                            android:textAppearance="?attr/textAppearanceTitleMedium"
-                            android:textStyle="bold" />
+                            android:text="@string/your_profiles" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/importLinkButton"
+                            style="@style/AKAvpn.Button.Link"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="-8dp"
+                            android:text="@string/import_short"
+                            app:icon="@drawable/ic_file_add" />
                     </LinearLayout>
 
                     <TextView
-                        android:id="@+id/statusDetail"
+                        android:id="@+id/profilesHint"
+                        style="@style/AKAvpn.Text.Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/profiles_hint" />
+
+                    <LinearLayout
+                        android:id="@+id/profileList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="vertical" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/connectButton"
+                        android:id="@+id/importMoreButton"
+                        style="@style/AKAvpn.Button.Primary"
                         android:layout_width="match_parent"
-                        android:layout_height="72dp"
-                        android:layout_marginTop="20dp"
-                        android:text="@string/connect"
-                        android:textSize="20sp"
-                        app:cornerRadius="36dp" />
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/import_profile"
+                        app:icon="@drawable/ic_file_add" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/howToButton2"
+                        style="@style/AKAvpn.Button.Link"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/how_to_get"
+                        app:icon="@drawable/ic_arrow_forward"
+                        app:iconGravity="end" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+        </androidx.core.widget.NestedScrollView>
 
-            <TextView
-                android:id="@+id/errorText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:accessibilityLiveRegion="assertive"
-                android:background="@color/error_bg"
-                android:padding="14dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="@color/status_error"
-                android:visibility="gone" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:text="@string/your_profiles"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+        <!-- ===================== HELP ===================== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/pageHelp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:visibility="gone">
 
             <LinearLayout
-                android:id="@+id/profileList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical" />
+                android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/importMoreButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/import_another" />
+                <include
+                    android:id="@+id/helpHowTo"
+                    layout="@layout/item_help_card" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/howToButton2"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/how_to_get" />
-        </LinearLayout>
+                <include
+                    android:id="@+id/helpKillSwitch"
+                    layout="@layout/item_help_card" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/privacy_note"
-            android:textAppearance="?attr/textAppearanceBodySmall" />
-    </LinearLayout>
-</ScrollView>
+                <include
+                    android:id="@+id/helpLeakTest"
+                    layout="@layout/item_help_card" />
+
+                <include
+                    android:id="@+id/helpPrivacy"
+                    layout="@layout/item_help_card" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
+
+    <!-- ===================== Bottom navigation ===================== -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNav"
+        style="@style/AKAvpn.BottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:menu="@menu/bottom_nav" />
+</LinearLayout>

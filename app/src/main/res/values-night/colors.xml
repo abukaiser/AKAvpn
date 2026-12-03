@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="brand">#8AA4FF</color>
-    <color name="status_off">#9CA3AF</color>
-    <color name="status_wait">#FBBF24</color>
-    <color name="status_on">#4ADE80</color>
-    <color name="status_error">#F87171</color>
-    <color name="error_bg">#3B1D1D</color>
-</resources>

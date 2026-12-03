@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/AKAvpn.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <ImageView
+            android:id="@+id/helpIcon"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_chip"
+            android:importantForAccessibility="no"
+            android:padding="10dp"
+            app:tint="@color/accent"
+            tools:src="@drawable/ic_shield_check" />
+
+        <TextView
+            android:id="@+id/helpTitle"
+            style="@style/AKAvpn.Text.Headline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            tools:text="Turn on the kill switch" />
+
+        <TextView
+            android:id="@+id/helpBody"
+            style="@style/AKAvpn.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            tools:text="Android can block all internet traffic unless AKAvpn is connected." />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/helpAction"
+            style="@style/AKAvpn.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:visibility="gone"
+            app:icon="@drawable/ic_open_in_new"
+            tools:text="Open VPN settings"
+            tools:visibility="visible" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

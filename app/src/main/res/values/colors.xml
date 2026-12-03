@@ -1,10 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#2E5BFF</color>
-    <color name="status_off">#6B7280</color>
-    <color name="status_wait">#D97706</color>
-    <color name="status_on">#16A34A</color>
-    <color name="status_error">#DC2626</color>
-    <color name="error_bg">#FDECEC</color>
-    <color name="icon_bg">#2E5BFF</color>
+    <!-- Brand -->
+    <color name="icon_bg">#FFFFFF</color>
+
+    <!-- Surfaces (dark, green-tinted) -->
+    <color name="bg_top">#183A2B</color>
+    <color name="bg_mid">#11211A</color>
+    <color name="bg_bottom">#0C1411</color>
+    <color name="surface_card">#24302B</color>
+    <color name="surface_card_stroke">#3A4943</color>
+    <color name="surface_chip">#2D3A34</color>
+    <color name="surface_nav">#141D19</color>
+    <color name="nav_indicator">#1F3B2E</color>
+
+    <!-- Text -->
+    <color name="text_primary">#F2F6F4</color>
+    <color name="text_secondary">#A6B3AD</color>
+    <color name="text_tertiary">#7D8A84</color>
+
+    <!-- Accent + status -->
+    <color name="accent">#3DDC97</color>
+    <color name="on_accent">#0A1F15</color>
+    <color name="status_off">#8A9791</color>
+    <color name="status_wait">#F5B841</color>
+    <color name="status_on">#3DDC97</color>
+    <color name="status_error">#FF6B6B</color>
+    <color name="danger_bg">#33201F</color>
+    <color name="error_card_bg">#2E1E1E</color>
+    <color name="error_card_stroke">#5A2D2D</color>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/menu_import" android:title="@string/import_profile" />
+    <item android:id="@+id/menu_vpn_settings" android:title="@string/open_vpn_settings" />
+    <item android:id="@+id/menu_leak_test" android:title="@string/open_leak_test" />
+    <item android:id="@+id/menu_about" android:title="@string/about" />
+</menu>

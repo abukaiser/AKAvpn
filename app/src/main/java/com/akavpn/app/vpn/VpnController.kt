@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.VpnService
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import com.akavpn.app.data.ProfileStore
 import com.wireguard.android.backend.BackendException
 import com.wireguard.android.backend.GoBackend
@@ -71,6 +72,12 @@ class VpnController(private val appContext: Context, private val store: ProfileS
                 }
             }
         }
+    }
+
+    /** Only for UI render tests: shows a state without touching the VPN. */
+    @VisibleForTesting
+    internal fun showStateForPreview(state: VpnUiState) {
+        _state.value = state
     }
 
     fun clearError() {

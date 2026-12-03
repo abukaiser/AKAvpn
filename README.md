@@ -10,6 +10,18 @@ lookups** go through the VPN.
 - Profiles (including your private key) are **encrypted** with a key kept in the phone's Android Keystore. They're never backed up or synced. Deleting a profile erases its keys.
 - No ads, no analytics, no traffic logs, no servers of our own, no paid services.
 
+<p>
+  <img src="docs/screenshots/welcome.jpg" width="200" alt="Welcome screen">
+  <img src="docs/screenshots/disconnected.jpg" width="200" alt="Not connected">
+  <img src="docs/screenshots/connecting.jpg" width="200" alt="Connecting">
+  <img src="docs/screenshots/connected.jpg" width="200" alt="Connected">
+</p>
+<p>
+  <img src="docs/screenshots/error.jpg" width="200" alt="Error explained in plain language">
+  <img src="docs/screenshots/profiles.jpg" width="200" alt="Profiles">
+  <img src="docs/screenshots/help.jpg" width="200" alt="Help">
+</p>
+
 > **You don't need a computer.** GitHub builds the app for free in the cloud. You download it
 > and install it on your phone in your phone's web browser.
 
@@ -212,8 +224,10 @@ app/src/main/java/com/akavpn/app/
   data/SecureBox.kt           AES-256-GCM encryption with a non-exportable Android Keystore key
   data/ProfileStore.kt        saves encrypted profiles in private, never-backed-up app storage
   vpn/VpnController.kt        starts/stops WireGuard, waits for a real handshake, 20 s timeout
-  ui/MainActivity.kt          the single screen
-app/src/test/...              18 unit tests for the profile validator
+  ui/MainActivity.kt          the screen: Home, Profiles and Help tabs
+app/src/main/res/             layouts, colours, icons, logo, fonts (Nunito + Lexend)
+app/src/test/...              18 profile-validator tests + 3 screen render tests (Robolectric)
+docs/screenshots/             pictures of every screen, made by the render tests
 .github/workflows/build.yml   free cloud build + test + publish to the "latest" release
 ```
 
@@ -227,6 +241,9 @@ How "no leaks" is enforced:
   mobile networks don't silently drop the connection.
 - Backups and device transfer are disabled for the app's data.
 
-License note: the WireGuard library is © WireGuard LLC under the Apache-2.0 license.
+The screen pictures are made by the render tests (`./gradlew testDebugUnitTest`). The tests write
+full-size versions to `app/build/screenshots/`.
+
+License note: fonts Nunito and Lexend are under the SIL Open Font License (see `licenses/`). The WireGuard library is © WireGuard LLC under the Apache-2.0 license.
 "WireGuard" is a registered trademark of Jason A. Donenfeld. AKAvpn is not affiliated with
 WireGuard or Proton.

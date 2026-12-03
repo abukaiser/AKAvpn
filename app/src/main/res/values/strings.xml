@@ -1,22 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AKAvpn</string>
-    <string name="welcome_title">Welcome to AKAvpn</string>
-    <string name="welcome_body">To get started, import a WireGuard profile (a small .conf file) that you downloaded from your VPN account. Proton VPN Free works: unlimited data at no cost.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_profiles">Profiles</string>
+    <string name="nav_help">Help</string>
+    <string name="help">Help</string>
+    <string name="more_options">More options</string>
+    <string name="logo_desc">AKAvpn logo</string>
+
+    <!-- Welcome -->
+    <string name="welcome_title">Private browsing in one tap</string>
+    <string name="welcome_body">Import a WireGuard profile from your free Proton VPN account. Unlimited data, no ads, no logs.</string>
     <string name="import_profile">Import VPN profile</string>
-    <string name="import_another">Import another profile</string>
+    <string name="import_short">Import</string>
     <string name="how_to_get">Where do I get a profile?</string>
+    <string name="welcome_point_1">All apps and DNS go through the VPN</string>
+    <string name="welcome_point_2">Keys encrypted in your phone\'s Keystore</string>
+    <string name="welcome_point_3">No ads, no analytics, no traffic logs</string>
+
+    <!-- Home -->
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
+    <string name="cancel_connecting">Cancel</string>
+    <string name="selected_profile">Selected profile</string>
+    <string name="change">Change</string>
+    <string name="this_session">This session</string>
+    <string name="last_reply">Last reply</string>
+    <string name="downloaded">Received</string>
+    <string name="uploaded">Sent</string>
+    <string name="ipv6_blocked">IPv6 blocked</string>
+    <string name="ipv6_carried">IPv6 via VPN</string>
+
+    <!-- Profiles -->
     <string name="your_profiles">Your profiles</string>
+    <string name="profiles_hint">Tap a profile to use it. If you\'re connected, the VPN switches over.</string>
+    <string name="profile_subtitle">%1$s  ·  %2$s</string>
     <string name="delete">Delete</string>
+    <string name="delete_icon_desc">Delete profile %1$s</string>
+    <string name="selected_desc">Selected</string>
+    <string name="not_selected_desc">Not selected</string>
+
+    <!-- Dialogs -->
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
-    <string name="selected_profile">Selected profile</string>
-    <string name="delete_icon_desc">Delete profile %1$s</string>
-    <string name="privacy_note">No ads, no analytics, no traffic logs. Profiles are encrypted with a key kept in your phone\'s secure Android Keystore and never leave the phone.</string>
+
+    <!-- Help -->
     <string name="howto_title">Get a free Proton VPN profile</string>
     <string name="howto_body">1. In your phone\'s browser, sign in (or sign up for free) at account.protonvpn.com.\n\n2. Open Downloads, then scroll to WireGuard configuration.\n\n3. Type a name (for example “phone”), choose Platform: Android, and leave VPN Accelerator on (the only option on the free plan).\n\n4. Pick a free server (or the recommended one) and tap Create.\n\n5. Wait a few seconds, then tap Download. The .conf file goes to your Downloads folder.\n\n6. Come back here, tap Import VPN profile and choose that file.\n\nTreat this file like a password: don\'t share it or paste it anywhere. If it ever leaks, delete it in your Proton account and download a new one.</string>
-    <string name="profile_row">%1$s\n%2$s</string>
-    <string name="profile_details">Server: %1$s\nIPv6: %2$s</string>
+    <string name="open_proton">Open Proton account</string>
+    <string name="killswitch_title">Turn on the kill switch</string>
+    <string name="killswitch_body">Android can block all internet traffic unless AKAvpn is connected, and start the VPN automatically after a restart.\n\n1. Tap Open VPN settings below.\n2. Tap the gear next to AKAvpn.\n3. Turn on Always-on VPN and Block connections without VPN.</string>
+    <string name="open_vpn_settings">Open VPN settings</string>
+    <string name="leaktest_title">Five-minute leak test</string>
+    <string name="leaktest_body">1. With the VPN off, open ipleak.net and note your IP.\n2. Connect, then reload: the IP and country should change.\n3. In DNS addresses, you should not see your own internet provider.\n4. Open test-ipv6.com: it should say “No IPv6 address detected”.\n5. Switch Wi-Fi off: you should stay connected with the VPN IP.\n6. Disconnect: your normal IP comes back.\n\nFor the test, set Settings › Private DNS to Automatic.</string>
+    <string name="open_leak_test">Open leak test</string>
+    <string name="privacy_title">Your privacy</string>
+    <string name="privacy_note">No ads, no analytics, no traffic logs. Profiles are encrypted with a key kept in your phone\'s secure Android Keystore. They\'re never backed up and never leave the phone.</string>
+    <string name="about">About AKAvpn</string>
+    <string name="about_body">AKAvpn %1$s\n\nA personal WireGuard VPN client. Uses the official WireGuard library (Apache-2.0, © WireGuard LLC). “WireGuard” is a registered trademark of Jason A. Donenfeld. Fonts: Nunito and Lexend (SIL Open Font License).\n\nNot affiliated with WireGuard or Proton.</string>
+    <string name="no_app_for_link">No app on this phone can open that.</string>
 </resources>
