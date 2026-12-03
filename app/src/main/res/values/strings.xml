@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AKAvpn</string>
+    <string name="welcome_title">Welcome to AKAvpn</string>
+    <string name="welcome_body">To get started, import a WireGuard profile (a small .conf file) that you downloaded from your VPN account. Proton VPN Free works: unlimited data at no cost.</string>
+    <string name="import_profile">Import VPN profile</string>
+    <string name="import_another">Import another profile</string>
+    <string name="how_to_get">Where do I get a profile?</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="your_profiles">Your profiles</string>
+    <string name="delete">Delete</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="selected_profile">Selected profile</string>
+    <string name="delete_icon_desc">Delete profile %1$s</string>
+    <string name="privacy_note">No ads, no analytics, no traffic logs. Profiles are encrypted with a key kept in your phone\'s secure Android Keystore and never leave the phone.</string>
+    <string name="howto_title">Get a free Proton VPN profile</string>
+    <string name="howto_body">1. In your phone\'s browser, sign in (or sign up for free) at account.protonvpn.com.\n\n2. Open Downloads, then scroll to WireGuard configuration.\n\n3. Type a name (for example “phone”), choose Platform: Android, and leave VPN Accelerator on (the only option on the free plan).\n\n4. Pick a free server (or the recommended one) and tap Create.\n\n5. Wait a few seconds, then tap Download. The .conf file goes to your Downloads folder.\n\n6. Come back here, tap Import VPN profile and choose that file.\n\nTreat this file like a password: don\'t share it or paste it anywhere. If it ever leaks, delete it in your Proton account and download a new one.</string>
+    <string name="profile_row">%1$s\n%2$s</string>
+    <string name="profile_details">Server: %1$s\nIPv6: %2$s</string>
+</resources>
