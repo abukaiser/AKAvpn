@@ -21,6 +21,26 @@ lookups** go through the VPN.
   <img src="docs/screenshots/profiles.jpg" width="200" alt="Profiles">
   <img src="docs/screenshots/help.jpg" width="200" alt="Help">
 </p>
+<p>
+  <img src="docs/screenshots/menu.jpg" width="200" alt="The ⋮ menu">
+  <img src="docs/screenshots/settings.jpg" width="200" alt="Settings">
+  <img src="docs/screenshots/split.jpg" width="200" alt="Split tunneling">
+</p>
+
+### What's in the ⋮ menu
+
+| Item | What it does |
+|---|---|
+| **Settings** | Appearance (Dark / Black AMOLED, Carbon / Flat / Glass style, 7 colour themes, font size), connection, notifications, privacy and about |
+| **Servers & profiles** | Switch between your saved WireGuard profiles (switching while connected moves the VPN over) |
+| **Import from file** / **Paste from clipboard** | Add a profile from a `.conf` file or from copied configuration text |
+| **Split tunneling** | Choose apps that connect directly, outside the VPN (for banking or casting apps that dislike VPNs) |
+| **Kill switch** | Explains and opens Android's *Always-on VPN* + *Block connections without VPN* |
+| **DNS** | Keep your provider's DNS (default) or use Cloudflare, Quad9, Google or AdGuard. Lookups always stay inside the VPN |
+| **Leak test**, **Help & guides**, **About AKAvpn** | Check for leaks, step-by-step guides, version and credits |
+
+Also new: a connection timer, an optional status notification with a **Disconnect** button,
+a **Quick Settings tile**, auto-connect on launch, and haptic feedback.
 
 > **You don't need a computer.** GitHub builds the app for free in the cloud. You download it
 > and install it on your phone in your phone's web browser.
@@ -62,7 +82,7 @@ You'll need Android 8.0 or newer. Do all of this on your phone.
    **https://github.com/abukaiser/akavpn/releases/latest**
    *(If the page says "not found", the cloud build hasn't finished yet. Open the repository's
    **Actions** tab, wait for the green tick next to "Build AKAvpn", then try again.)*
-2. Under **Assets**, tap the file named like **AKAvpn-1.0.5.apk** (the number is the app version). Your browser may warn that "this type of file can harm
+2. Under **Assets**, tap the file named like **AKAvpn-1.1.12.apk** (the number is the app version). Your browser may warn that "this type of file can harm
    your device". Tap **Download anyway**. You built this file yourself from this repository.
 3. When the download finishes, tap **Open** (or find it in the **Files** app › **Downloads**).
 4. Android will say **"For your security, your phone is not allowed to install unknown apps from
@@ -81,8 +101,8 @@ repository's **Releases** page, newest first.
 <summary>How the cloud build works (optional)</summary>
 
 The file `.github/workflows/build.yml` tells GitHub Actions to build and test the app every time
-the code changes. Each build from `main` is published as its own release (`v1.0.N`, with the file
-`AKAvpn-1.0.N.apk`), where N is the build number. Builds from other branches are tested, but aren't published. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
+the code changes. Each build from `main` is published as its own release (`v1.1.N`, with the file
+`AKAvpn-1.1.N.apk`), where N is the build number. Builds from other branches are tested, but aren't published. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
 
 Android only installs an update if it's signed with the same key as the installed app. The first
 cloud build creates that key and stores it in the repository's GitHub Actions cache. GitHub deletes

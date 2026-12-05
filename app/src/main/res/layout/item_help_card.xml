@@ -16,10 +16,10 @@
             android:id="@+id/helpIcon"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:background="@drawable/bg_chip"
+            android:background="@drawable/bg_icon_tile"
             android:importantForAccessibility="no"
             android:padding="10dp"
-            app:tint="@color/accent"
+            app:tint="?attr/colorPrimary"
             tools:src="@drawable/ic_shield_check" />
 
         <TextView

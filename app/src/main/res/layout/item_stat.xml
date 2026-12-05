@@ -14,7 +14,7 @@
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:importantForAccessibility="no"
-        app:tint="@color/accent"
+        app:tint="?attr/colorPrimary"
         tools:src="@drawable/ic_schedule" />
 
     <TextView

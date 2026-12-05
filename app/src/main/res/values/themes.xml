@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.AKAvpn" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">@color/on_accent</item>
-        <item name="colorSecondary">@color/accent</item>
-        <item name="colorSurface">@color/surface_card</item>
+        <item name="colorPrimary">@color/accent_red</item>
+        <item name="colorOnPrimary">@color/accent_red_on</item>
+        <item name="colorPrimaryContainer">@color/accent_red_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_red</item>
+        <item name="colorSecondary">@color/accent_red</item>
+        <item name="colorSecondaryContainer">@color/accent_red_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_red</item>
+        <item name="colorSurface">@color/surface_menu</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_menu</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/surface_chip_stroke</item>
         <item name="colorError">@color/status_error</item>
-        <item name="android:colorBackground">@color/bg_bottom</item>
-        <item name="android:windowBackground">@drawable/bg_gradient</item>
+        <item name="android:colorBackground">@color/bg_black</item>
+        <item name="android:windowBackground">@color/bg_black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/surface_nav</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -19,13 +25,13 @@
     </style>
 
     <style name="ThemeOverlay.AKAvpn.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/surface_card</item>
-        <item name="colorSurfaceContainerHigh">@color/surface_card</item>
-        <item name="colorPrimary">@color/accent</item>
+        <item name="colorSurface">@color/surface_menu</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_menu</item>
         <item name="android:fontFamily">@font/lexend</item>
         <item name="fontFamily">@font/lexend</item>
         <item name="materialAlertDialogTitleTextStyle">@style/AKAvpn.DialogTitle</item>
         <item name="shapeAppearanceMediumComponent">@style/AKAvpn.Shape.Dialog</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/AKAvpn.Shape.Dialog</item>
     </style>
 
     <style name="AKAvpn.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
@@ -38,5 +44,70 @@
     <style name="AKAvpn.Shape.Dialog" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">24dp</item>
+    </style>
+
+    <!-- Accent overlays, applied at runtime from Settings › Appearance › Color theme -->
+    <style name="ThemeOverlay.AKAvpn.Accent.Red" parent="">
+        <item name="colorPrimary">@color/accent_red</item>
+        <item name="colorOnPrimary">@color/accent_red_on</item>
+        <item name="colorPrimaryContainer">@color/accent_red_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_red</item>
+        <item name="colorSecondary">@color/accent_red</item>
+        <item name="colorSecondaryContainer">@color/accent_red_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_red</item>
+    </style>
+    <style name="ThemeOverlay.AKAvpn.Accent.Blue" parent="">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorOnPrimary">@color/accent_blue_on</item>
+        <item name="colorPrimaryContainer">@color/accent_blue_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_blue</item>
+        <item name="colorSecondary">@color/accent_blue</item>
+        <item name="colorSecondaryContainer">@color/accent_blue_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_blue</item>
+    </style>
+    <style name="ThemeOverlay.AKAvpn.Accent.Ocean" parent="">
+        <item name="colorPrimary">@color/accent_ocean</item>
+        <item name="colorOnPrimary">@color/accent_ocean_on</item>
+        <item name="colorPrimaryContainer">@color/accent_ocean_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_ocean</item>
+        <item name="colorSecondary">@color/accent_ocean</item>
+        <item name="colorSecondaryContainer">@color/accent_ocean_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_ocean</item>
+    </style>
+    <style name="ThemeOverlay.AKAvpn.Accent.Emerald" parent="">
+        <item name="colorPrimary">@color/accent_emerald</item>
+        <item name="colorOnPrimary">@color/accent_emerald_on</item>
+        <item name="colorPrimaryContainer">@color/accent_emerald_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_emerald</item>
+        <item name="colorSecondary">@color/accent_emerald</item>
+        <item name="colorSecondaryContainer">@color/accent_emerald_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_emerald</item>
+    </style>
+    <style name="ThemeOverlay.AKAvpn.Accent.Amber" parent="">
+        <item name="colorPrimary">@color/accent_amber</item>
+        <item name="colorOnPrimary">@color/accent_amber_on</item>
+        <item name="colorPrimaryContainer">@color/accent_amber_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_amber</item>
+        <item name="colorSecondary">@color/accent_amber</item>
+        <item name="colorSecondaryContainer">@color/accent_amber_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_amber</item>
+    </style>
+    <style name="ThemeOverlay.AKAvpn.Accent.Violet" parent="">
+        <item name="colorPrimary">@color/accent_violet</item>
+        <item name="colorOnPrimary">@color/accent_violet_on</item>
+        <item name="colorPrimaryContainer">@color/accent_violet_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_violet</item>
+        <item name="colorSecondary">@color/accent_violet</item>
+        <item name="colorSecondaryContainer">@color/accent_violet_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_violet</item>
+    </style>
+    <style name="ThemeOverlay.AKAvpn.Accent.Rose" parent="">
+        <item name="colorPrimary">@color/accent_rose</item>
+        <item name="colorOnPrimary">@color/accent_rose_on</item>
+        <item name="colorPrimaryContainer">@color/accent_rose_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_rose</item>
+        <item name="colorSecondary">@color/accent_rose</item>
+        <item name="colorSecondaryContainer">@color/accent_rose_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_rose</item>
     </style>
 </resources>

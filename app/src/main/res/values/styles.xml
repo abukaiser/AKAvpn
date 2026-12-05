@@ -62,11 +62,13 @@
     </style>
 
     <!-- ======== Components ======== -->
+    <!-- Cards tagged "surface" are restyled at runtime (Carbon / Flat / Glass), see Surfaces.kt -->
     <style name="AKAvpn.Card" parent="Widget.Material3.CardView.Outlined">
         <item name="cardBackgroundColor">@color/surface_card</item>
         <item name="strokeColor">@color/surface_card_stroke</item>
         <item name="strokeWidth">1dp</item>
-        <item name="cardCornerRadius">22dp</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="android:tag">surface</item>
         <item name="cardElevation">0dp</item>
         <item name="android:layout_marginBottom">16dp</item>
     </style>
@@ -75,9 +77,9 @@
         <item name="android:minHeight">64dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="backgroundTint">@color/accent</item>
-        <item name="android:textColor">@color/on_accent</item>
-        <item name="iconTint">@color/on_accent</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="iconTint">?attr/colorOnPrimary</item>
         <item name="iconGravity">textStart</item>
         <item name="iconPadding">12dp</item>
         <item name="iconSize">24dp</item>
@@ -90,8 +92,8 @@
     </style>
 
     <style name="AKAvpn.Button.Link" parent="Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/accent</item>
-        <item name="iconTint">@color/accent</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="iconTint">?attr/colorPrimary</item>
         <item name="android:fontFamily">@font/lexend_medium</item>
         <item name="fontFamily">@font/lexend_medium</item>
         <item name="android:textSize">16sp</item>
@@ -103,8 +105,8 @@
     <style name="AKAvpn.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">56dp</item>
         <item name="android:textColor">@color/text_primary</item>
-        <item name="iconTint">@color/accent</item>
-        <item name="strokeColor">@color/surface_card_stroke</item>
+        <item name="iconTint">?attr/colorPrimary</item>
+        <item name="strokeColor">@color/surface_chip_stroke</item>
         <item name="backgroundTint">@color/surface_chip</item>
         <item name="cornerRadius">16dp</item>
         <item name="android:fontFamily">@font/lexend_medium</item>
@@ -147,12 +149,75 @@
     </style>
 
     <style name="AKAvpn.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/nav_indicator</item>
+        <item name="android:color">?attr/colorPrimaryContainer</item>
     </style>
 
     <style name="AKAvpn.Text.Nav" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:fontFamily">@font/lexend_regular</item>
         <item name="fontFamily">@font/lexend_regular</item>
         <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- ======== Settings ======== -->
+    <style name="AKAvpn.Text.Section" parent="">
+        <item name="android:fontFamily">@font/lexend_medium</item>
+        <item name="fontFamily">@font/lexend_medium</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="AKAvpn.Text.SettingTitle" parent="">
+        <item name="android:fontFamily">@font/lexend_regular</item>
+        <item name="fontFamily">@font/lexend_regular</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="AKAvpn.Text.SettingSubtitle" parent="">
+        <item name="android:fontFamily">@font/lexend_regular</item>
+        <item name="fontFamily">@font/lexend_regular</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:lineSpacingMultiplier">1.2</item>
+    </style>
+
+    <style name="AKAvpn.Text.Menu" parent="">
+        <item name="android:fontFamily">@font/lexend_regular</item>
+        <item name="fontFamily">@font/lexend_regular</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="AKAvpn.Text.Timer" parent="">
+        <item name="android:fontFamily">@font/lexend_medium</item>
+        <item name="fontFamily">@font/lexend_medium</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <style name="AKAvpn.ChoiceChip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_bg</item>
+        <item name="chipStrokeColor">@color/chip_stroke</item>
+        <item name="chipStrokeWidth">1.5dp</item>
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="checkedIconTint">?attr/colorPrimary</item>
+        <item name="checkedIconVisible">true</item>
+        <item name="chipMinHeight">44dp</item>
+        <item name="chipCornerRadius">12dp</item>
+        <item name="android:fontFamily">@font/lexend_regular</item>
+        <item name="fontFamily">@font/lexend_regular</item>
+        <item name="android:textSize">15sp</item>
+        <item name="chipIconSize">16dp</item>
+        <item name="textStartPadding">6dp</item>
+        <item name="textEndPadding">6dp</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+    </style>
+
+    <style name="AKAvpn.IconTile" parent="">
+        <item name="android:background">@drawable/bg_icon_tile</item>
+        <item name="android:padding">8dp</item>
+        <item name="tint">?attr/colorPrimary</item>
     </style>
 </resources>

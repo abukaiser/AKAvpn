@@ -5,6 +5,8 @@ import android.net.VpnService
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import com.akavpn.app.config.ConfigTweaks
+import com.akavpn.app.data.AppSettings
 import com.akavpn.app.data.ProfileStore
 import com.wireguard.android.backend.BackendException
 import com.wireguard.android.backend.GoBackend
@@ -36,6 +38,8 @@ data class VpnUiState(
     val lastHandshakeEpochMillis: Long = 0,
     val rxBytes: Long = 0,
     val txBytes: Long = 0,
+    /** Wall-clock time of the first handshake of this session, for the connection timer. */
+    val connectedSinceEpochMillis: Long = 0,
     /** Plain-language error to show the user, if the last attempt failed. */
     val error: String? = null,
 )
@@ -44,7 +48,11 @@ data class VpnUiState(
  * Owns the official WireGuard [GoBackend]. Reports "Connected" only after a real WireGuard
  * handshake with the server, never just because the tunnel was created.
  */
-class VpnController(private val appContext: Context, private val store: ProfileStore) {
+class VpnController(
+    private val appContext: Context,
+    private val store: ProfileStore,
+    private val settings: AppSettings,
+) {
 
     private val backend: GoBackend by lazy { GoBackend(appContext) }
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "akavpn-vpn") }.asCoroutineDispatcher()
@@ -109,6 +117,13 @@ class VpnController(private val appContext: Context, private val store: ProfileS
         if (_state.value.phase == Phase.DISCONNECTED) connect(id)
     }
 
+    /** Re-applies settings (DNS, split tunnelling) by reconnecting, if a session is active. */
+    fun reconnectIfActive() {
+        val s = _state.value
+        val id = s.profileId ?: return
+        if (s.phase == Phase.CONNECTED || s.phase == Phase.CONNECTING) connect(id)
+    }
+
     /** Called when a profile is deleted. */
     fun onProfileDeleted(id: String) {
         if (_state.value.profileId == id && _state.value.phase != Phase.DISCONNECTED) disconnect()
@@ -129,7 +144,13 @@ class VpnController(private val appContext: Context, private val store: ProfileS
         val config: Config
         val peerKey: Key
         try {
-            val text = store.loadConfig(profileId)
+            // The user's DNS and split-tunnel choices are applied here; the saved profile is unchanged.
+            val text = ConfigTweaks.apply(
+                store.loadConfig(profileId),
+                settings.dns.servers,
+                settings.excludedApps,
+                ownPackage = appContext.packageName,
+            )
             config = Config.parse(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
             peerKey = config.peers.single().publicKey
         } catch (e: BadConfigException) {
@@ -163,6 +184,7 @@ class VpnController(private val appContext: Context, private val store: ProfileS
         // Tunnel exists. Wait for a real WireGuard handshake before saying "Connected".
         val startedAt = SystemClock.elapsedRealtime()
         var everConnected = false
+        var connectedSince = 0L
         while (true) {
             val stats = try {
                 backend.getStatistics(tunnel).peer(peerKey)
@@ -174,6 +196,7 @@ class VpnController(private val appContext: Context, private val store: ProfileS
             val age = if (handshake > 0) now - handshake else Long.MAX_VALUE
 
             if (handshake > 0 && age < STALE_AFTER_MS) {
+                if (!everConnected) connectedSince = now
                 everConnected = true
                 _state.value = VpnUiState(
                     phase = Phase.CONNECTED,
@@ -181,6 +204,7 @@ class VpnController(private val appContext: Context, private val store: ProfileS
                     lastHandshakeEpochMillis = handshake,
                     rxBytes = stats?.rxBytes ?: 0,
                     txBytes = stats?.txBytes ?: 0,
+                    connectedSinceEpochMillis = connectedSince,
                 )
             } else if (!everConnected) {
                 val waited = SystemClock.elapsedRealtime() - startedAt
@@ -206,6 +230,7 @@ class VpnController(private val appContext: Context, private val store: ProfileS
                     lastHandshakeEpochMillis = handshake,
                     rxBytes = stats?.rxBytes ?: 0,
                     txBytes = stats?.txBytes ?: 0,
+                    connectedSinceEpochMillis = connectedSince,
                 )
             }
             delay(POLL_MS)

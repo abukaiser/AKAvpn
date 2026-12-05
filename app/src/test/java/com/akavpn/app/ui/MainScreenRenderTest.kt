@@ -38,6 +38,7 @@ class MainScreenRenderTest {
     @Before
     fun clear() {
         app.getSharedPreferences("profiles", Context.MODE_PRIVATE).edit().clear().commit()
+        app.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     private fun seedProfiles() {
@@ -56,9 +57,16 @@ class MainScreenRenderTest {
         }
     }
 
-    private fun snap(activity: MainActivity, name: String) {
+    private fun snap(activity: android.app.Activity, name: String) {
         settle()
-        val root = activity.window.decorView
+        snapView(activity.window.decorView, name)
+    }
+
+    private fun snapView(root: View, name: String) {
+        if (root.width == 0) {
+            root.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        }
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
         val dir = File("build/screenshots").apply { mkdirs() }
@@ -95,8 +103,10 @@ class MainScreenRenderTest {
                 phase = Phase.CONNECTED, profileId = "a",
                 lastHandshakeEpochMillis = System.currentTimeMillis() - 12_000,
                 rxBytes = 48_300_000, txBytes = 3_100_000,
+                connectedSinceEpochMillis = System.currentTimeMillis() - 761_000,
             ),
         )
+        assertEquals(true, visible(a, R.id.timerText))
         assertEquals(true, visible(a, R.id.sessionCard))
         snap(a, "4_connected")
 
@@ -119,5 +129,54 @@ class MainScreenRenderTest {
         nav.selectedItemId = R.id.nav_help
         assertEquals(true, visible(a, R.id.pageHelp))
         snap(a, "7_help")
+    }
+
+    @Test
+    fun overflowMenuShowsVpnActions() {
+        seedProfiles()
+        app.vpn.showStateForPreview(VpnUiState())
+        val a = launch()
+        val popup = a.openOverflow()
+        settle()
+        val list = popup.contentView as android.view.ViewGroup
+        val titles = (0 until list.childCount).mapNotNull { list.getChildAt(it).findViewById<android.widget.TextView>(R.id.menuTitle)?.text?.toString() }
+        assertEquals(
+            listOf("Settings", "Servers & profiles", "Import from file", "Paste from clipboard", "Split tunneling", "Kill switch", "DNS", "Leak test", "Help & guides", "About AKAvpn"),
+            titles,
+        )
+        snapView(list, "8_menu")
+        popup.dismiss()
+    }
+
+    @Test
+    fun settingsRenderInEveryStyle() {
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        settle()
+        val content = a.findViewById<android.view.ViewGroup>(R.id.settingsContent)
+        assertEquals(true, content.childCount > 8)
+        snap(a, "9_settings")
+        val scroll = a.findViewById<androidx.core.widget.NestedScrollView>(R.id.settingsScroll)
+        scroll.scrollTo(0, 2200)
+        snap(a, "10_settings_more")
+
+        app.settings.surface = com.akavpn.app.data.SurfaceStyle.GLASS
+        app.settings.accent = com.akavpn.app.data.Accent.BLUE
+        val b = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        snap(b, "11_settings_glass_blue")
+    }
+
+    @Test
+    fun splitTunnelScreenRenders() {
+        app.settings.excludedApps = setOf("com.example.bank", "com.example.tv")
+        val a = Robolectric.buildActivity(SplitTunnelActivity::class.java).setup().get()
+        settle()
+        assertEquals("2 apps bypass the VPN", a.findViewById<android.widget.TextView>(R.id.splitSummary).text.toString())
+        snap(a, "12_split")
+    }
+
+    @Test
+    fun timerFormat() {
+        assertEquals("01:02:03", MainActivity.formatDuration(3_723_000))
+        assertEquals("00:00:00", MainActivity.formatDuration(-5))
     }
 }

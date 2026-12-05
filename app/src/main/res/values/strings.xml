@@ -4,7 +4,7 @@
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
-    <string name="nav_profiles">Profiles</string>
+    <string name="nav_profiles">Servers</string>
     <string name="nav_help">Help</string>
     <string name="help">Help</string>
     <string name="more_options">More options</string>
@@ -12,6 +12,7 @@
 
     <!-- Welcome -->
     <string name="welcome_title">Private browsing in one tap</string>
+    <string name="paste_profile">Paste from clipboard</string>
     <string name="welcome_body">Import a WireGuard profile from your free Proton VPN account. Unlimited data, no ads, no logs.</string>
     <string name="import_profile">Import VPN profile</string>
     <string name="import_short">Import</string>
@@ -24,7 +25,11 @@
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
     <string name="cancel_connecting">Cancel</string>
-    <string name="selected_profile">Selected profile</string>
+    <string name="selected_profile">Current server</string>
+    <string name="choose_server">Choose a server</string>
+    <string name="power_desc_connect">Connect the VPN</string>
+    <string name="power_desc_disconnect">Disconnect the VPN</string>
+    <string name="protection">Protection</string>
     <string name="change">Change</string>
     <string name="this_session">This session</string>
     <string name="last_reply">Last reply</string>
@@ -61,4 +66,143 @@
     <string name="about">About AKAvpn</string>
     <string name="about_body">AKAvpn %1$s\n\nA personal WireGuard VPN client. Uses the official WireGuard library (Apache-2.0, © WireGuard LLC). “WireGuard” is a registered trademark of Jason A. Donenfeld. Fonts: Nunito and Lexend (SIL Open Font License).\n\nNot affiliated with WireGuard or Proton.</string>
     <string name="no_app_for_link">No app on this phone can open that.</string>
+
+    <!-- Overflow menu -->
+    <string name="menu_settings">Settings</string>
+    <string name="menu_profiles">Servers &amp; profiles</string>
+    <string name="menu_import_file">Import from file</string>
+    <string name="menu_paste">Paste from clipboard</string>
+    <string name="menu_split">Split tunneling</string>
+    <string name="menu_killswitch">Kill switch</string>
+    <string name="menu_dns">DNS</string>
+    <string name="menu_leak">Leak test</string>
+    <string name="menu_help">Help &amp; guides</string>
+    <string name="menu_about">About AKAvpn</string>
+
+    <!-- Protection rows on Home -->
+    <string name="row_killswitch">Kill switch</string>
+    <string name="row_killswitch_value">Block internet without the VPN</string>
+    <string name="row_split">Split tunneling</string>
+    <string name="row_dns">DNS</string>
+    <string name="split_none">All apps use the VPN</string>
+    <plurals name="split_count">
+        <item quantity="one">%d app bypasses the VPN</item>
+        <item quantity="other">%d apps bypass the VPN</item>
+    </plurals>
+
+    <!-- DNS -->
+    <string name="dns_profile">From profile</string>
+    <string name="dns_cloudflare">Cloudflare</string>
+    <string name="dns_quad9">Quad9</string>
+    <string name="dns_google">Google</string>
+    <string name="dns_adguard">AdGuard</string>
+    <string name="dns_profile_long">From profile (recommended)</string>
+    <string name="dns_cloudflare_long">Cloudflare · 1.1.1.1</string>
+    <string name="dns_quad9_long">Quad9 · blocks malware</string>
+    <string name="dns_google_long">Google · 8.8.8.8</string>
+    <string name="dns_adguard_long">AdGuard · blocks ads</string>
+    <string name="dns_title">DNS while connected</string>
+    <string name="dns_body">Which server looks up website addresses. Lookups always travel inside the VPN, whichever you choose. “From profile” uses your VPN provider\'s own DNS and is the most private.</string>
+    <string name="applies_on_reconnect">Reconnecting to apply…</string>
+
+    <!-- Paste -->
+    <string name="paste_empty_title">Nothing to paste</string>
+    <string name="paste_empty_body">Copy the full text of a WireGuard configuration (starting with [Interface]) and try again.</string>
+    <string name="pasted_profile_name">Pasted profile</string>
+
+    <!-- Kill switch dialog -->
+    <string name="killswitch_dialog_body">Android can block all internet traffic unless AKAvpn is connected, and start the VPN automatically after a restart.
+
+In VPN settings, tap the gear next to AKAvpn, then turn on “Always-on VPN” and “Block connections without VPN”.</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="about_dev_title">About AKAvpn &amp; the developer</string>
+    <string name="about_dev_line">Version %1$s • Developed by: Abu Kaiser</string>
+    <string name="about_dev_sub">What the app does, privacy and open-source credits</string>
+
+    <string name="sec_appearance">Appearance</string>
+    <string name="set_theme">Light or dark</string>
+    <string name="set_theme_sub">AKAvpn always stays dark, so the connection status is easy to read.</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">Black (AMOLED)</string>
+    <string name="set_style">Interface style</string>
+    <string name="style_carbon">Carbon</string>
+    <string name="style_flat">Flat</string>
+    <string name="style_glass">Glass</string>
+    <string name="style_carbon_sub">Carbon: woven carbon-fiber texture</string>
+    <string name="style_flat_sub">Flat: calm, solid cards</string>
+    <string name="style_glass_sub">Glass: see-through cards with a soft glow</string>
+    <string name="set_color">Color theme</string>
+    <string name="accent_red">AKAvpn red</string>
+    <string name="accent_blue">Steel blue</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_emerald">Emerald</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_rose">Rose</string>
+    <string name="set_font_size">Font size</string>
+    <string name="sample_title">Sample server name</string>
+    <string name="sample_body">This is how lists, servers and settings text will look.</string>
+    <string name="sample_accent">Accent color</string>
+
+    <string name="sec_connection">Connection</string>
+    <string name="set_auto_connect">Auto-connect</string>
+    <string name="set_auto_connect_sub">Connect to your selected server as soon as you open AKAvpn.</string>
+    <string name="set_always_on">Always-on &amp; kill switch</string>
+    <string name="set_always_on_sub">Block the internet without the VPN and reconnect after restarts. Set in Android\'s VPN settings.</string>
+    <string name="set_split_sub_none">All apps use the VPN. Tap to let chosen apps bypass it.</string>
+    <string name="set_tile">Quick Settings tile</string>
+    <string name="set_tile_sub">Connect or disconnect from the notification shade.</string>
+    <string name="tile_manual">Swipe down twice from the top of the screen, tap the pencil (edit) icon, then drag the AKAvpn tile into your active tiles.</string>
+
+    <string name="sec_notifications">Notifications</string>
+    <string name="set_notification">Connection notification</string>
+    <string name="set_notification_sub">Show “Protected” with a timer and a Disconnect button while connected.</string>
+    <string name="set_haptics">Haptic feedback</string>
+    <string name="set_haptics_sub">A short vibration when you connect or disconnect.</string>
+    <string name="notif_permission_denied">Notifications are turned off for AKAvpn. Allow them in Android settings to use this.</string>
+
+    <string name="sec_privacy">Privacy &amp; data</string>
+    <string name="set_delete_all">Delete all profiles</string>
+    <string name="set_delete_all_sub">Erase every saved profile and its encryption key from this phone.</string>
+    <string name="delete_all_title">Delete all profiles?</string>
+    <string name="delete_all_body">This disconnects the VPN and erases every saved profile and key from this phone. Your VPN account isn\'t changed.</string>
+    <string name="deleted_all">All profiles deleted</string>
+
+    <string name="sec_about">About</string>
+    <string name="set_version">Version</string>
+    <string name="set_help">Help &amp; guides</string>
+    <string name="set_help_sub">Get a free profile, set up the kill switch, run a leak test.</string>
+    <string name="set_licenses">Open-source licenses</string>
+    <string name="set_licenses_sub">WireGuard, AndroidX, Material Components, fonts</string>
+    <string name="licenses_body">• WireGuard Android library: Apache License 2.0, © WireGuard LLC
+• AndroidX and Material Components: Apache License 2.0, © Google
+• Kotlin and kotlinx.coroutines: Apache License 2.0, © JetBrains
+• Nunito and Lexend fonts: SIL Open Font License 1.1
+
+“WireGuard” is a registered trademark of Jason A. Donenfeld.</string>
+
+    <!-- Split tunneling -->
+    <string name="split_title">Split tunneling</string>
+    <string name="split_intro">Chosen apps connect directly, outside the VPN. Use it for banking apps or casting that dislike VPNs. Everything else stays protected.</string>
+    <string name="split_search">Search apps</string>
+    <string name="split_clear">Clear</string>
+    <string name="split_loading">Loading apps…</string>
+    <string name="split_no_match">No apps match your search.</string>
+    <string name="split_bypass_desc">%1$s bypasses the VPN</string>
+    <string name="split_protected_desc">%1$s uses the VPN</string>
+
+    <!-- Notification + tile -->
+    <string name="notif_channel">VPN status</string>
+    <string name="notif_channel_desc">Shows whether AKAvpn is connected, with a Disconnect button.</string>
+    <string name="notif_protected">Protected</string>
+    <string name="notif_connecting">Connecting…</string>
+    <string name="notif_reconnecting">Reconnecting…</string>
+    <string name="notif_disconnecting">Disconnecting…</string>
+    <string name="tile_on">Protected</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_connecting">Connecting…</string>
+    <string name="tile_disconnecting">Disconnecting…</string>
 </resources>
