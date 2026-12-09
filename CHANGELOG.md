@@ -1,0 +1,14 @@
+# AKAvpn changelog
+
+What users see in the app is in [`app/src/main/assets/whats_new.md`](app/src/main/assets/whats_new.md)
+(Settings › Updates › Version history). This file records releases and how they were tested.
+Versions are `1.1.<build>`; every build from `main` is published to
+[AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases/releases).
+
+## 1.1.13
+- Test version for in-app updates (a rebuild of 1.1.12; nothing else changed).
+- Tested on the owner's phone (2026-12-09): updated from 1.1.12 to 1.1.13 inside the app (Check for updates, download, Android's installer, "what's new" notice). Works.
+
+## 1.1.12
+- In-app updates: Settings › Updates › Check for updates and Version history; a notice after an update. Releases are published to the public AKAvpn-releases repository, which the update check reads (only when you tap it).
+- Tested on the owner's phone (2026-12-09): installed by hand; later updated to 1.1.13 from inside the app.
