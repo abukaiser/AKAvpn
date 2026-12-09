@@ -1,0 +1,15 @@
+# What's new in AKAvpn
+
+Newest first. "## 1.1" covers every 1.1.x build. The cloud build reads the first section for the
+release notes, so add a section here when the version in app/build.gradle.kts changes.
+
+## 1.1
+- Check for updates: Settings › Updates finds a newer AKAvpn, downloads it and opens Android's installer. Your profiles and settings are kept.
+- Version history: Settings › Updates lists what changed in each version.
+- Redesigned app with Settings for appearance (Dark or Black AMOLED, Carbon, Flat or Glass style, 7 colours, font size).
+- Split tunneling, DNS choice, Quick Settings tile, auto-connect, a connection timer and an optional status notification with Disconnect.
+
+## 1.0
+- One-tap WireGuard VPN for free Proton VPN profiles: all apps and DNS go through the VPN.
+- Says Connected only after the server answers; blocks IPv6 when the server can't carry it.
+- Profiles are encrypted with a key in the Android Keystore and never backed up.
