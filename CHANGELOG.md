@@ -5,6 +5,10 @@ What users see in the app is in [`app/src/main/assets/whats_new.md`](app/src/mai
 Versions are `1.1.<build>`; every build from `main` is published to
 [AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases/releases).
 
+## 1.1.19
+- Test version for in-app updates (nothing changed in the app). Published although the account's artifact storage was still full: the artifact uploads failed but no longer stop the release.
+- Tested on the owner's phone (2026-12-09): updated from 1.1.17 to 1.1.19 inside the app. Works.
+
 ## 1.1.17
 - Test version for in-app updates (nothing changed in the app). First version built after the code repository became private.
 - Build 1.1.15 was never published: the artifact upload failed because the account's artifact storage was full. The uploads may now fail without stopping a release and are kept 7 days; old artifacts were deleted.
