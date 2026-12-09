@@ -122,3 +122,46 @@ jobs:
             --notes "Version $VERSION, built from main @ ${GITHUB_SHA::7}.
 
           **Install on your phone:** tap **$FILE** below to download it, then open it to install. It installs over your current AKAvpn and keeps your profiles."
+
+      # The app's "Check for updates" reads latest.json from this public repository (APKs only, no code).
+      # Needs the RELEASES_TOKEN secret: a fine-grained token with Contents: Read and write on AKAvpn-releases.
+      - name: Publish release to AKAvpn-releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          REPO: abukaiser/AKAvpn-releases
+          VERSION: ${{ steps.apk.outputs.version }}
+          FILE: ${{ steps.apk.outputs.file }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Repository secret RELEASES_TOKEN is missing, so phones can't find this version. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, os
+          version, repo, name = os.environ["VERSION"], os.environ["REPO"], os.environ["FILE"]
+          app = version.rsplit(".", 1)[0]  # "1.1.12" -> "1.1"
+          notes, on = [], False
+          for line in open("app/src/main/assets/whats_new.md", encoding="utf-8"):
+              line = line.strip()
+              if line.startswith("## "):
+                  on = line[3:].strip().lstrip("v") == app
+              elif on and line.startswith("- "):
+                  notes.append(line[2:].strip())
+          if not notes:
+              raise SystemExit(f"::error::app/src/main/assets/whats_new.md has no '## {app}' section")
+          base = f"https://github.com/{repo}/releases/download/v{version}/"
+          json.dump({"version": version, "notes": notes, "page": f"https://github.com/{repo}/releases/tag/v{version}",
+                     "assets": [{"name": name, "abi": "universal", "size": os.path.getsize(name), "url": base + name}]},
+                    open("latest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          with open("release-notes.md", "w", encoding="utf-8") as f:
+              f.write(f"AKAvpn {version}.\n\n### What's new in {app}\n")
+              f.writelines(f"- {n}\n" for n in notes)
+              f.write(f"\n**Install:** download **{name}** below and open it. If AKAvpn is installed already, use "
+                      "*Settings › Check for updates* in the app instead. Your profiles and settings are kept.\n")
+          PY
+          cat latest.json
+          # Re-running the same build replaces its release instead of failing.
+          gh release delete "v$VERSION" -R "$REPO" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v$VERSION" "$FILE" "$FILE.sha256" latest.json -R "$REPO" \
+            --title "AKAvpn $VERSION" --notes-file release-notes.md --latest

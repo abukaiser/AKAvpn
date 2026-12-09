@@ -9,6 +9,7 @@ lookups** go through the VPN.
 - If the server can't carry IPv6, IPv6 is **blocked** while connected, so it can't leak around the VPN.
 - Profiles (including your private key) are **encrypted** with a key kept in the phone's Android Keystore. They're never backed up or synced. Deleting a profile erases its keys.
 - No ads, no analytics, no traffic logs, no servers of our own, no paid services.
+- **Check for updates** in Settings: AKAvpn contacts GitHub only when you tap it, downloads the new version and opens Android's installer. Your profiles and settings are kept.
 
 <p>
   <img src="docs/screenshots/welcome.jpg" width="200" alt="Welcome screen">
@@ -31,7 +32,7 @@ lookups** go through the VPN.
 
 | Item | What it does |
 |---|---|
-| **Settings** | Appearance (Dark / Black AMOLED, Carbon / Flat / Glass style, 7 colour themes, font size), connection, notifications, privacy and about |
+| **Settings** | Appearance (Dark / Black AMOLED, Carbon / Flat / Glass style, 7 colour themes, font size), connection, notifications, privacy, updates (check for updates, version history) and about |
 | **Servers & profiles** | Switch between your saved WireGuard profiles (switching while connected moves the VPN over) |
 | **Import from file** / **Paste from clipboard** | Add a profile from a `.conf` file or from copied configuration text |
 | **Split tunneling** | Choose apps that connect directly, outside the VPN (for banking or casting apps that dislike VPNs) |
@@ -79,7 +80,7 @@ Sources: [Proton: bandwidth](https://protonvpn.com/support/does-protonvpn-have-b
 You'll need Android 8.0 or newer. Do all of this on your phone.
 
 1. **Open the download page** in your phone's browser (Chrome, Samsung Internet, etc.):
-   **https://github.com/abukaiser/akavpn/releases/latest**
+   **https://github.com/abukaiser/AKAvpn-releases/releases/latest**
    *(If the page says "not found", the cloud build hasn't finished yet. Open the repository's
    **Actions** tab, wait for the green tick next to "Build AKAvpn", then try again.)*
 2. Under **Assets**, tap the file named like **AKAvpn-1.1.12.apk** (the number is the app version). Your browser may warn that "this type of file can harm
@@ -93,16 +94,24 @@ You'll need Android 8.0 or newer. Do all of this on your phone.
      If it asks to send the app for scanning, either answer is fine.
 6. Tap **Open**. You'll see **Welcome to AKAvpn** and an **Import VPN profile** button.
 
-**Updating later:** repeat these steps. A new version installs over the old one and keeps your profiles.
-To see which version you have, open AKAvpn › ⋮ › **About AKAvpn**. Every version is listed on the
-repository's **Releases** page, newest first.
+**Updating later:** open AKAvpn › ⋮ › **Settings** › **Check for updates**. If there is a newer version,
+tap **Update**: AKAvpn downloads it and Android asks "Do you want to update this app?". The first
+time, Android asks you to allow installing from AKAvpn (**Allow from this source**). Your profiles and
+settings are kept; the VPN turns off during the update, so connect again afterwards.
+**Settings** › **Version history** shows what changed. Every version is also listed on the
+[AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases/releases) page, newest first.
 
 <details>
 <summary>How the cloud build works (optional)</summary>
 
 The file `.github/workflows/build.yml` tells GitHub Actions to build and test the app every time
 the code changes. Each build from `main` is published as its own release (`v1.1.N`, with the file
-`AKAvpn-1.1.N.apk`), where N is the build number. Builds from other branches are tested, but aren't published. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
+`AKAvpn-1.1.N.apk`), where N is the build number, both in this repository and in the public
+[AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases) repository, which holds only the APKs
+and the `latest.json` that the app's *Check for updates* reads. Publishing there needs the repository
+secret `RELEASES_TOKEN` (a fine-grained token with *Contents: Read and write* on AKAvpn-releases).
+The release notes come from the first section of `app/src/main/assets/whats_new.md`, which must match
+the version in `app/build.gradle.kts` (add a `## 1.2` section when you change it to 1.2). Builds from other branches are tested, but aren't published. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
 
 Android only installs an update if it's signed with the same key as the installed app. The first
 cloud build creates that key and stores it in the repository's GitHub Actions cache. GitHub deletes

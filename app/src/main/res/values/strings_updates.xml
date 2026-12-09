@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updates (Settings > Updates). -->
+<resources>
+    <string name="settings_updates">Updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_you_have">You have version %1$s</string>
+    <string name="update_row_available">Version %1$s is available</string>
+    <string name="update_row_downloading">Downloading version %1$s: %2$d%%</string>
+    <string name="update_row_ready">Version %1$s is ready to install</string>
+    <string name="update_history">Version history</string>
+    <string name="update_history_body">What changed in each version</string>
+    <string name="update_history_this">Version %1$s (this version)</string>
+    <string name="update_history_version">Version %1$s</string>
+
+    <string name="update_checking">Looking for a new version…</string>
+    <string name="update_up_to_date_title">You\'re up to date</string>
+    <string name="update_up_to_date_body">AKAvpn %1$s is the newest version.</string>
+    <string name="update_available_title">Version %1$s is available</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_size">Download size: %1$s. Your VPN profiles and settings are kept.</string>
+    <string name="update_no_apk">This version has no installable file. It opens on GitHub instead.</string>
+    <string name="update_action_update">Update to %1$s</string>
+    <string name="update_action_open_github">Open GitHub</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading_title">Downloading %1$s</string>
+    <string name="update_hide">Hide</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_ready_title">Ready to install %1$s</string>
+    <string name="update_ready_permission">Android needs your permission once: turn on \"Allow from this source\" for AKAvpn, then come back and tap Install.</string>
+    <string name="update_ready_body">Android will ask \"Do you want to update this app?\". Tap Update. AKAvpn closes for a moment while it is updated, and the VPN turns off. Connect again afterwards.</string>
+    <string name="update_allow">Allow installing</string>
+    <string name="update_install">Install</string>
+    <string name="update_failed_title">Update not possible</string>
+    <string name="update_try_again">Try again</string>
+    <string name="update_close">Close</string>
+    <string name="update_ok">OK</string>
+    <string name="update_updated_title">AKAvpn was updated</string>
+    <string name="update_updated_body">You now have version %1$s.</string>
+
+    <string name="update_err_offline">No internet connection. Connect to Wi-Fi or mobile data and try again.</string>
+    <string name="update_err_not_found">No published version was found.</string>
+    <string name="update_err_rate_limited">GitHub is limiting update checks on this network right now. Try again on another network, or in an hour.</string>
+    <string name="update_err_server">GitHub answered with error %1$d. Please try again.</string>
+    <string name="update_err_no_apk">This version has no download for this phone.</string>
+    <string name="update_err_incomplete">The download was incomplete. Please try again.</string>
+    <string name="update_err_not_akavpn">The downloaded file is not AKAvpn.</string>
+    <string name="update_err_other">Something went wrong. Please try again.</string>
+    <string name="update_err_no_installer">Android\'s installer could not be opened.</string>
+    <string name="update_err_no_browser">No browser found.</string>
+</resources>

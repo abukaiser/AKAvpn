@@ -2,8 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Needed so WireGuard can reach the VPN server. The app itself contacts nothing else. -->
+    <!-- Needed so WireGuard can reach the VPN server. The app itself contacts only GitHub, and only when
+         you tap Settings › Check for updates. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets "Check for updates" hand a downloaded AKAvpn update to Android's installer, which asks first
+         and accepts only an APK signed with the same key. Remove before any Google Play release. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Only for the optional "connected" status notification (off by default). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -50,6 +54,17 @@
         <receiver
             android:name=".system.DisconnectReceiver"
             android:exported="false" />
+
+        <!-- Shares the downloaded update (cache/updates) with Android's installer. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_files" />
+        </provider>
 
         <service
             android:name=".system.VpnTileService"

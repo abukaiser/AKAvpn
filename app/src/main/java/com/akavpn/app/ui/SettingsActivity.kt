@@ -23,7 +23,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.akavpn.app.R
 import com.akavpn.app.data.Accent
 import com.akavpn.app.data.AppSettings
@@ -32,6 +34,7 @@ import com.akavpn.app.data.SurfaceStyle
 import com.akavpn.app.data.ThemeMode
 import com.akavpn.app.system.ConnectionNotifier
 import com.akavpn.app.system.VpnTileService
+import com.akavpn.app.update.UpdateState
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -40,12 +43,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Settings, laid out as sections of cards: Appearance, Connection, Notifications, Privacy, About. */
+/** Settings, laid out as sections of cards: Appearance, Connection, Notifications, Privacy, Updates, About. */
 class SettingsActivity : BaseActivity() {
 
     private lateinit var content: LinearLayout
     private var notificationSwitch: MaterialSwitch? = null
     private var splitSubtitle: TextView? = null
+    private var updateSubtitle: TextView? = null
+    private lateinit var updateDialogs: UpdateDialogs
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         settings.showNotification = granted
@@ -68,8 +73,23 @@ class SettingsActivity : BaseActivity() {
             scroll.updatePadding(bottom = bars.bottom + dp(24))
             insets
         }
+        updateDialogs = UpdateDialogs(this, app.updates)
         build()
         applySurfaces(findViewById(R.id.root))
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                app.updates.state.collect { state ->
+                    updateSubtitle?.text = updateRowText(state)
+                    updateDialogs.render(state)
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The collector stops too; it shows the dialog again on return.
+        updateDialogs.close()
     }
 
     override fun onResume() {
@@ -78,6 +98,8 @@ class SettingsActivity : BaseActivity() {
         // The permission may have been revoked from Android settings meanwhile.
         if (settings.showNotification && !ConnectionNotifier.canPost(this)) settings.showNotification = false
         notificationSwitch?.isChecked = settings.showNotification
+        // Back from Android's "Install unknown apps" switch.
+        app.updates.onResume()
     }
 
     private fun build() {
@@ -162,6 +184,19 @@ class SettingsActivity : BaseActivity() {
             link(R.drawable.ic_delete, getString(R.string.set_delete_all), getString(R.string.set_delete_all_sub)) { confirmDeleteAll() }
         }
 
+        // ---- Updates
+        section(R.drawable.ic_system_update, R.string.settings_updates) {
+            updateSubtitle = link(R.drawable.ic_system_update, getString(R.string.update_check), updateRowText(app.updates.state.value)) {
+                when (app.updates.state.value) {
+                    is UpdateState.Downloading, is UpdateState.ReadyToInstall -> updateDialogs.reveal()
+                    else -> app.updates.check()
+                }
+            }
+            link(R.drawable.ic_history, getString(R.string.update_history), getString(R.string.update_history_body)) {
+                UpdateDialogs.history(this@SettingsActivity, app.updates)
+            }
+        }
+
         // ---- About
         section(R.drawable.ic_info, R.string.sec_about) {
             link(R.drawable.ic_info, getString(R.string.set_version), "AKAvpn ${Dialogs.versionName(this@SettingsActivity)}") {
@@ -221,6 +256,13 @@ class SettingsActivity : BaseActivity() {
     }
 
     // ------------------------------------------------------------------ labels
+
+    private fun updateRowText(state: UpdateState): String = when (state) {
+        is UpdateState.Available -> getString(R.string.update_row_available, state.release.version)
+        is UpdateState.Downloading -> getString(R.string.update_row_downloading, state.release.version, (state.fraction * 100).toInt())
+        is UpdateState.ReadyToInstall -> getString(R.string.update_row_ready, state.release.version)
+        else -> getString(R.string.update_you_have, app.updates.currentVersion)
+    }
 
     private fun splitSummary(): String {
         val n = settings.excludedApps.size

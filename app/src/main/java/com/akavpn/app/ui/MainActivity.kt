@@ -160,6 +160,14 @@ class MainActivity : BaseActivity() {
         connectButton.setOnClickListener { onConnectButton(it) }
         powerButton.setOnClickListener { onConnectButton(it) }
 
+        // Once after an update: what's new in this version.
+        if (savedInstanceState == null) {
+            app.updates.updatedTo?.let {
+                app.updates.dismissUpdatedNotice()
+                UpdateDialogs.updatedNotice(this, it)
+            }
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { app.vpn.state.collect { render(it) } }
