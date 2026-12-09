@@ -88,17 +88,23 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "file=$FILE" >> "$GITHUB_OUTPUT"
 
+      # Build copies only (the releases are the real downloads). Private repositories share a small
+      # artifact storage allowance; when it is full, uploading fails, which must not stop the release.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: AKAvpn-${{ steps.apk.outputs.version }}
+          retention-days: 7
           path: |
             ${{ steps.apk.outputs.file }}
             ${{ steps.apk.outputs.file }}.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: test-and-lint-reports
+          retention-days: 7
           path: |
             app/build/reports/
             app/build/test-results/
