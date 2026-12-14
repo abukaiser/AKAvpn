@@ -7,7 +7,7 @@ Versions are `1.1.<build>`; every build from `main` is published to
 
 ## 1.1.24
 - New app icon and logo everywhere: home-screen icon (adaptive foreground, milk-white #FEFBF5 background, themed monochrome), the logo tile in the top bar and Settings › About, and the welcome logo. The 1024 × 1024 px source files are in `docs/icon/`. Screenshots updated to match.
-- Tested on the owner's phone (2026-12-14). Works.
+- Tested on the owner's phone (2026-12-14): updated from 1.1.21 to 1.1.24 inside the app. Works.
 
 ## 1.1.21
 - Test version for in-app updates (nothing changed in the app).
