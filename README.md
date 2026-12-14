@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/icon/app_icon_256.png" width="128" alt="AKAvpn logo: a red ribbon A with a pink shield and keyhole">
+</p>
+
 # AKAvpn: a personal one-tap WireGuard VPN for Android
 
 AKAvpn is a small Android app for your own phone. You import a WireGuard profile from a free
@@ -260,6 +264,7 @@ app/src/main/java/com/akavpn/app/
 app/src/main/res/             layouts, colours, icons, logo, fonts (Nunito + Lexend)
 app/src/test/...              18 profile-validator tests + 3 screen render tests (Robolectric)
 docs/screenshots/             pictures of every screen, made by the render tests
+docs/icon/                    the app icon and logo: 1024 × 1024 px foreground, monochrome and background
 .github/workflows/build.yml   free cloud build + test + publish to the "latest" release
 ```
 
