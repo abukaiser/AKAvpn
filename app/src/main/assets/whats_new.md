@@ -4,6 +4,7 @@ Newest first. "## 1.1" covers every 1.1.x build. The cloud build reads the first
 release notes, so add a section here when the version in app/build.gradle.kts changes.
 
 ## 1.1
+- New app icon and logo.
 - Check for updates: Settings › Updates finds a newer AKAvpn, downloads it and opens Android's installer. Your profiles and settings are kept.
 - Version history: Settings › Updates lists what changed in each version.
 - Redesigned app with Settings for appearance (Dark or Black AMOLED, Carbon, Flat or Glass style, 7 colours, font size).

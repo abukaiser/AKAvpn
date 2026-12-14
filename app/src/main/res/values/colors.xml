@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Brand -->
-    <color name="icon_bg">#FFFFFF</color>
+    <color name="icon_bg">#FEFBF5</color>  <!-- milk-white -->
 
     <!-- Page backgrounds (chosen in Settings › Appearance) -->
     <color name="bg_black">#000000</color>
