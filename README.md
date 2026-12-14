@@ -263,7 +263,8 @@ app/src/main/java/com/akavpn/app/
   ui/MainActivity.kt          the screen: Home, Profiles and Help tabs
 app/src/main/res/             layouts, colours, icons, logo, fonts (Nunito + Lexend)
 app/src/test/...              18 profile-validator tests + 3 screen render tests (Robolectric)
-docs/screenshots/             pictures of every screen, made by the render tests
+docs/screenshots/             pictures of every screen: the render tests save them to app/build/screenshots/,
+                              then they are scaled to 540 px wide and copied here by hand
 docs/icon/                    the app icon and logo: 1024 × 1024 px foreground, monochrome and background
 .github/workflows/build.yml   free cloud build + test + publish to the "latest" release
 ```
