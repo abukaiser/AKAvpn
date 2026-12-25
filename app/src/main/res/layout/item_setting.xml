@@ -71,11 +71,14 @@
                 app:singleSelection="true" />
         </LinearLayout>
 
+        <!-- saveEnabled: every row (also those hiding it) has a switch with this id, so when the screen is rebuilt
+             (rotation, new color theme) Android would restore the last row's position to all of them. -->
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/settingSwitch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
+            android:saveEnabled="false"
             android:visibility="gone" />
 
         <ImageView

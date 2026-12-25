@@ -1,6 +1,7 @@
 package com.akavpn.app.vpn
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.SystemClock
 import android.util.Log
@@ -8,21 +9,26 @@ import androidx.annotation.VisibleForTesting
 import com.akavpn.app.config.ConfigTweaks
 import com.akavpn.app.data.AppSettings
 import com.akavpn.app.data.ProfileStore
+import com.wireguard.android.backend.Backend
 import com.wireguard.android.backend.BackendException
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.BadConfigException
 import com.wireguard.config.Config
 import com.wireguard.crypto.Key
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import java.io.ByteArrayInputStream
 import java.util.concurrent.Executors
 
@@ -33,6 +39,8 @@ data class VpnUiState(
     val profileId: String? = null,
     /** Seconds spent waiting for the first handshake. */
     val waitingSeconds: Int = 0,
+    /** True until Android has created the tunnel. Traffic still uses the normal connection until then. */
+    val starting: Boolean = false,
     /** True when we were connected but the server stopped answering. */
     val reconnecting: Boolean = false,
     val lastHandshakeEpochMillis: Long = 0,
@@ -52,12 +60,17 @@ class VpnController(
     private val appContext: Context,
     private val store: ProfileStore,
     private val settings: AppSettings,
+    private val loadConfig: (String) -> String = store::loadConfig,
+    private val retryMs: Long = 5_000L,
+    createBackend: () -> Backend = { GoBackend(appContext) },
 ) {
 
-    private val backend: GoBackend by lazy { GoBackend(appContext) }
+    private val backend: Backend by lazy(createBackend)
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "akavpn-vpn") }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + worker)
     private var job: Job? = null
+    /** Guards [job] together with [_state], so a cancelled attempt can't overwrite the state of the one that replaced it. */
+    private val lock = Any()
 
     @Volatile private var expectingDown = false
     @Volatile private var lastDownAt = 0L
@@ -73,10 +86,12 @@ class VpnController(
                 if (!expectingDown) {
                     // Android (not the user, via this app) shut the tunnel: e.g. another VPN app
                     // started, or the VPN was turned off from system settings.
-                    job?.cancel()
-                    _state.value = VpnUiState(
-                        error = "Android turned the VPN off. This happens if another VPN app starts, or if you disconnected from the phone's settings.",
-                    )
+                    synchronized(lock) {
+                        job?.cancel()
+                        _state.value = VpnUiState(
+                            error = "Android turned the VPN off. This happens if another VPN app starts, or if you disconnected from the phone's settings.",
+                        )
+                    }
                 }
             }
         }
@@ -93,28 +108,40 @@ class VpnController(
         if (s.error != null) _state.value = s.copy(error = null)
     }
 
-    /** Must only be called after the user granted VPN permission (see [VpnService.prepare]). */
-    fun connect(profileId: String) {
+    /**
+     * Must only be called after the user granted VPN permission (see [VpnService.prepare]).
+     * With [keepTrying] it never gives up on a missing network or a silent server.
+     */
+    fun connect(profileId: String, keepTrying: Boolean = false) = synchronized(lock) {
         job?.cancel()
-        _state.value = VpnUiState(phase = Phase.CONNECTING, profileId = profileId)
-        job = scope.launch { runConnection(profileId) }
+        _state.value = VpnUiState(phase = Phase.CONNECTING, profileId = profileId, starting = true)
+        job = scope.launch { runConnection(profileId, keepTrying) }
     }
 
-    fun disconnect() {
+    fun disconnect() = synchronized(lock) {
         job?.cancel()
-        val current = _state.value
-        _state.value = current.copy(phase = Phase.DISCONNECTING, error = null)
+        _state.value = _state.value.copy(phase = Phase.DISCONNECTING, error = null)
         job = scope.launch {
             bringDown()
-            _state.value = VpnUiState()
+            publish(VpnUiState())
         }
     }
 
-    /** Called when Android's "Always-on VPN" starts us without the app being open. */
+    /** Sets the state, unless this attempt was cancelled (the user disconnected or picked another server). */
+    private suspend fun publish(state: VpnUiState) {
+        val context = currentCoroutineContext()
+        synchronized(lock) { if (context.isActive) _state.value = state }
+    }
+
+    /**
+     * Called when Android's "Always-on VPN" starts us without the app being open, usually right after
+     * the phone restarts. The network is often not ready yet, and nobody is there to tap Connect again,
+     * so this keeps trying instead of turning the VPN off.
+     */
     fun connectSelectedForAlwaysOn() {
         val id = store.selectedId ?: return
         if (VpnService.prepare(appContext) != null) return
-        if (_state.value.phase == Phase.DISCONNECTED) connect(id)
+        if (_state.value.phase == Phase.DISCONNECTED) connect(id, keepTrying = true)
     }
 
     /** Re-applies settings (DNS, split tunnelling) by reconnecting, if a session is active. */
@@ -140,15 +167,16 @@ class VpnController(
         }
     }
 
-    private suspend fun runConnection(profileId: String) {
+    private suspend fun runConnection(profileId: String, keepTrying: Boolean) {
         val config: Config
         val peerKey: Key
         try {
             // The user's DNS and split-tunnel choices are applied here; the saved profile is unchanged.
             val text = ConfigTweaks.apply(
-                store.loadConfig(profileId),
+                loadConfig(profileId),
                 settings.dns.servers,
-                settings.excludedApps,
+                // Android refuses to start a VPN that excludes an app which has been uninstalled.
+                settings.excludedApps.filterTo(mutableSetOf()) { isInstalled(it) },
                 ownPackage = appContext.packageName,
             )
             config = Config.parse(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
@@ -169,7 +197,19 @@ class VpnController(
             val sinceDown = SystemClock.elapsedRealtime() - lastDownAt
             if (sinceDown < SETTLE_MS) delay(SETTLE_MS - sinceDown)
 
-            backend.setState(tunnel, Tunnel.State.UP, config)
+            while (true) {
+                try {
+                    // Interruptible: looking up the server can block for 10 seconds, and Cancel shouldn't wait for it.
+                    runInterruptible { backend.setState(tunnel, Tunnel.State.UP, config) }
+                    break
+                } catch (e: BackendException) {
+                    if (!keepTrying || e.reason !in RETRY_REASONS) throw e
+                    Log.i(TAG, "VPN not started yet (${e.reason}); trying again")
+                    delay(retryMs)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e // Whoever cancelled this attempt also closes the tunnel.
         } catch (e: BackendException) {
             bringDown()
             fail(explain(e))
@@ -198,17 +238,17 @@ class VpnController(
             if (handshake > 0 && age < STALE_AFTER_MS) {
                 if (!everConnected) connectedSince = now
                 everConnected = true
-                _state.value = VpnUiState(
+                publish(VpnUiState(
                     phase = Phase.CONNECTED,
                     profileId = profileId,
                     lastHandshakeEpochMillis = handshake,
                     rxBytes = stats?.rxBytes ?: 0,
                     txBytes = stats?.txBytes ?: 0,
                     connectedSinceEpochMillis = connectedSince,
-                )
+                ))
             } else if (!everConnected) {
                 val waited = SystemClock.elapsedRealtime() - startedAt
-                if (waited > HANDSHAKE_TIMEOUT_MS) {
+                if (!keepTrying && waited > HANDSHAKE_TIMEOUT_MS) {
                     bringDown()
                     fail(
                         "The server didn't respond within ${HANDSHAKE_TIMEOUT_MS / 1000} seconds, so the VPN was turned off.\n\n" +
@@ -219,11 +259,11 @@ class VpnController(
                     )
                     return
                 }
-                _state.value = VpnUiState(phase = Phase.CONNECTING, profileId = profileId, waitingSeconds = (waited / 1000).toInt())
+                publish(VpnUiState(phase = Phase.CONNECTING, profileId = profileId, waitingSeconds = (waited / 1000).toInt()))
             } else {
                 // We were connected, but the server has stopped answering. Keep the tunnel up so
                 // nothing leaks outside the VPN; WireGuard keeps retrying by itself.
-                _state.value = VpnUiState(
+                publish(VpnUiState(
                     phase = Phase.CONNECTING,
                     profileId = profileId,
                     reconnecting = true,
@@ -231,14 +271,19 @@ class VpnController(
                     rxBytes = stats?.rxBytes ?: 0,
                     txBytes = stats?.txBytes ?: 0,
                     connectedSinceEpochMillis = connectedSince,
-                )
+                ))
             }
             delay(POLL_MS)
         }
     }
 
-    private fun fail(message: String) {
-        _state.value = VpnUiState(error = message)
+    private suspend fun fail(message: String) = publish(VpnUiState(error = message))
+
+    private fun isInstalled(packageName: String): Boolean = try {
+        appContext.packageManager.getApplicationInfo(packageName, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
     private fun explain(e: BackendException): String = when (e.reason) {
@@ -255,6 +300,8 @@ class VpnController(
 
     private companion object {
         const val TAG = "AKAvpn"
+        /** Problems that go away by themselves shortly after the phone starts. */
+        val RETRY_REASONS = setOf(BackendException.Reason.DNS_RESOLUTION_FAILURE, BackendException.Reason.UNABLE_TO_START_VPN)
         const val POLL_MS = 1_000L
         const val HANDSHAKE_TIMEOUT_MS = 20_000L
         const val SETTLE_MS = 1_500L

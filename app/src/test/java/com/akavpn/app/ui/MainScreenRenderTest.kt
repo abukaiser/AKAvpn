@@ -8,6 +8,7 @@ import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import com.akavpn.app.AkaVpnApp
 import com.akavpn.app.R
+import com.akavpn.app.update.AppUpdater
 import com.akavpn.app.vpn.Phase
 import com.akavpn.app.vpn.VpnUiState
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -39,6 +40,8 @@ class MainScreenRenderTest {
     fun clear() {
         app.getSharedPreferences("profiles", Context.MODE_PRIVATE).edit().clear().commit()
         app.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        // Keeps the automatic update check offline.
+        app.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong(AppUpdater.KEY_LAST_AUTO_CHECK, System.currentTimeMillis()).commit()
     }
 
     private fun seedProfiles() {
@@ -138,13 +141,13 @@ class MainScreenRenderTest {
         val a = launch()
         val popup = a.openOverflow()
         settle()
-        val list = popup.contentView as android.view.ViewGroup
+        val list = (popup.contentView as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup
         val titles = (0 until list.childCount).mapNotNull { list.getChildAt(it).findViewById<android.widget.TextView>(R.id.menuTitle)?.text?.toString() }
         assertEquals(
             listOf("Settings", "Servers & profiles", "Import from file", "Paste from clipboard", "Split tunneling", "Kill switch", "DNS", "Leak test", "Help & guides", "About AKAvpn"),
             titles,
         )
-        snapView(list, "8_menu")
+        snapView(popup.contentView, "8_menu")
         popup.dismiss()
     }
 
@@ -167,11 +170,49 @@ class MainScreenRenderTest {
 
     @Test
     fun splitTunnelScreenRenders() {
-        app.settings.excludedApps = setOf("com.example.bank", "com.example.tv")
+        for (name in listOf("com.example.bank", "com.example.tv")) {
+            shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+                packageName = name
+                applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name }
+            })
+        }
+        app.settings.excludedApps = setOf("com.example.bank", "com.example.tv", "com.example.uninstalled")
         val a = Robolectric.buildActivity(SplitTunnelActivity::class.java).setup().get()
         settle()
         assertEquals("2 apps bypass the VPN", a.findViewById<android.widget.TextView>(R.id.splitSummary).text.toString())
         snap(a, "12_split")
+    }
+
+    private fun switchOf(a: SettingsActivity, title: String): com.google.android.material.materialswitch.MaterialSwitch {
+        fun find(v: View): View? {
+            if (v.id == R.id.settingRow && v.findViewById<android.widget.TextView>(R.id.settingTitle).text == title) return v
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i))?.let { return it }
+            return null
+        }
+        return find(a.findViewById(R.id.settingsContent))!!.findViewById(R.id.settingSwitch)
+    }
+
+    /** All rows share one switch id: Android used to restore the last switch's position to every switch. */
+    @Test
+    fun switchesKeepTheirPositionWhenTheScreenIsRebuilt() {
+        val c = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        assertEquals(false, switchOf(c.get(), "Auto-connect").isChecked)
+        assertEquals(true, switchOf(c.get(), "Haptic feedback").isChecked)
+        c.recreate()
+        settle()
+        assertEquals(false, switchOf(c.get(), "Auto-connect").isChecked)
+        assertEquals(true, switchOf(c.get(), "Haptic feedback").isChecked)
+        assertEquals(false, app.settings.autoConnect)
+    }
+
+    /** TalkBack clicks the switch without pressing it: the setting must be saved too. */
+    @Test
+    fun accessibilityClickSavesTheSetting() {
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        switchOf(a, "Auto-connect").performClick()
+        assertEquals(true, app.settings.autoConnect)
+        (switchOf(a, "Auto-connect").parent as View).performClick()
+        assertEquals(false, app.settings.autoConnect)
     }
 
     @Test

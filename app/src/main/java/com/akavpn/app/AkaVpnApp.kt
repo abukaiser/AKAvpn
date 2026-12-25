@@ -1,6 +1,7 @@
 package com.akavpn.app
 
 import android.app.Application
+import androidx.annotation.VisibleForTesting
 import com.akavpn.app.data.AppSettings
 import com.akavpn.app.data.ProfileStore
 import com.akavpn.app.system.ConnectionNotifier
@@ -18,6 +19,11 @@ class AkaVpnApp : Application() {
     /** In-app updates (Settings › Updates); survives Settings being closed. */
     lateinit var updates: UpdateManager
         private set
+
+    @VisibleForTesting
+    internal fun replaceUpdatesForTest(manager: UpdateManager) {
+        updates = manager
+    }
 
     override fun onCreate() {
         super.onCreate()

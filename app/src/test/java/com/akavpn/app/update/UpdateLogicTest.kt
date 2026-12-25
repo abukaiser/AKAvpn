@@ -1,6 +1,7 @@
 package com.akavpn.app.update
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +31,23 @@ class UpdateLogicTest {
         // Without the manifest's abi field (GitHub API fallback) the APK is still found by its name.
         assertEquals("AKAvpn-1.1.12.apk", UpdateLogic.pickApk(listOf(sum, apk.copy(abi = null)), listOf("x86_64"))?.name)
         assertNull(UpdateLogic.pickApk(listOf(sum), listOf("arm64-v8a")))
+    }
+
+    @Test
+    fun automaticCheckIsDueOnceADay() {
+        val day = 24 * 60 * 60 * 1000L
+        assertTrue(UpdateLogic.isCheckDue(day * 100, 0))
+        assertTrue(UpdateLogic.isCheckDue(day * 100, day * 99))
+        assertFalse(UpdateLogic.isCheckDue(day * 100, day * 99 + 1))
+        assertTrue("clock set back", UpdateLogic.isCheckDue(day * 100, day * 101))
+    }
+
+    /** The real password is deliberately not written here. */
+    @Test
+    fun wrongPasswordsAreRefused() {
+        for (typed in listOf("", " ", "0000", "password")) assertFalse(typed, UpdateLogic.isSendPassword(typed))
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest("AKAvpn:abc".toByteArray()).joinToString("") { "%02x".format(it) }
+        assertTrue(UpdateLogic.isSendPassword(" abc ", hash))
     }
 
     @Test

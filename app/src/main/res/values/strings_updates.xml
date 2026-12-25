@@ -12,6 +12,17 @@
     <string name="update_history_this">Version %1$s (this version)</string>
     <string name="update_history_version">Version %1$s</string>
 
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_sub">Once a day when you open the app. You are asked before anything is downloaded</string>
+    <string name="send_app">Send the App</string>
+    <string name="send_app_sub">Send the AKAvpn app file by WhatsApp, Bluetooth and more</string>
+    <string name="send_app_prompt">Enter the password to send the AKAvpn app file. Your VPN profiles are not included.</string>
+    <string name="send_app_password">Password</string>
+    <string name="send_app_send">Send</string>
+    <string name="send_app_wrong">Wrong password. Try again.</string>
+    <string name="send_app_no_target">No app available to share with.</string>
+    <string name="send_app_failed">The app file couldn\'t be prepared. Is there enough free storage?</string>
+
     <string name="update_checking">Looking for a new version…</string>
     <string name="update_up_to_date_title">You\'re up to date</string>
     <string name="update_up_to_date_body">AKAvpn %1$s is the newest version.</string>

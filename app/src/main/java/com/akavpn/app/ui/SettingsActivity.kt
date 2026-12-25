@@ -35,6 +35,7 @@ import com.akavpn.app.data.ThemeMode
 import com.akavpn.app.system.ConnectionNotifier
 import com.akavpn.app.system.VpnTileService
 import com.akavpn.app.update.UpdateState
+import com.akavpn.app.vpn.Phase
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -54,7 +55,7 @@ class SettingsActivity : BaseActivity() {
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         settings.showNotification = granted
-        notificationSwitch?.isChecked = granted
+        notificationSwitch?.let { sync(it, granted) }
         if (!granted) Toast.makeText(this, R.string.notif_permission_denied, Toast.LENGTH_LONG).show()
         ConnectionNotifier.update(app)
     }
@@ -97,7 +98,7 @@ class SettingsActivity : BaseActivity() {
         splitSubtitle?.text = splitSummary()
         // The permission may have been revoked from Android settings meanwhile.
         if (settings.showNotification && !ConnectionNotifier.canPost(this)) settings.showNotification = false
-        notificationSwitch?.isChecked = settings.showNotification
+        notificationSwitch?.let { sync(it, settings.showNotification) }
         // Back from Android's "Install unknown apps" switch.
         app.updates.onResume()
     }
@@ -192,8 +193,14 @@ class SettingsActivity : BaseActivity() {
                     else -> app.updates.check()
                 }
             }
+            toggle(R.drawable.ic_event, getString(R.string.update_auto), getString(R.string.update_auto_sub), settings.autoUpdateCheck) { on ->
+                settings.autoUpdateCheck = on
+            }
             link(R.drawable.ic_history, getString(R.string.update_history), getString(R.string.update_history_body)) {
                 UpdateDialogs.history(this@SettingsActivity, app.updates)
+            }
+            link(R.drawable.ic_share, getString(R.string.send_app), getString(R.string.send_app_sub)) {
+                UpdateDialogs.sendApp(this@SettingsActivity, app.updates)
             }
         }
 
@@ -247,7 +254,7 @@ class SettingsActivity : BaseActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
                 lifecycleScope.launch {
-                    app.vpn.disconnect()
+                    if (app.vpn.state.value.phase != Phase.DISCONNECTED) app.vpn.disconnect()
                     withContext(Dispatchers.IO) { app.store.list().forEach { app.store.delete(it.id) } }
                     Toast.makeText(this@SettingsActivity, R.string.deleted_all, Toast.LENGTH_SHORT).show()
                 }
@@ -356,15 +363,22 @@ class SettingsActivity : BaseActivity() {
         sw.isVisible = true
         sw.isChecked = checked
         sw.contentDescription = title
-        sw.setOnCheckedChangeListener { button, isChecked -> if (button.isPressed) onChange(isChecked) }
+        // Also reached by TalkBack and keyboards, which never "press" the switch.
+        sw.setOnCheckedChangeListener { _, isChecked -> if (!syncing) onChange(isChecked) }
         v.findViewById<View>(R.id.settingRow).apply {
             setBackgroundResource(rippleBackground())
-            setOnClickListener {
-                sw.isChecked = !sw.isChecked
-                onChange(sw.isChecked)
-            }
+            setOnClickListener { sw.toggle() }
         }
         return sw
+    }
+
+    private var syncing = false
+
+    /** Moves a switch to match the saved setting, without counting as a tap. */
+    private fun sync(sw: MaterialSwitch, on: Boolean) {
+        syncing = true
+        sw.isChecked = on
+        syncing = false
     }
 
     private fun <T> choice(

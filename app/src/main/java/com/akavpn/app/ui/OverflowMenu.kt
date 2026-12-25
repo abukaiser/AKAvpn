@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -23,10 +24,15 @@ class OverflowMenu(private val activity: Activity) {
         val dp = activity.resources.displayMetrics.density
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_menu)
             setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
         }
-        val popup = PopupWindow(list, (300 * dp).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        // Scrolls when it doesn't fit (phone held sideways, large text).
+        val scroll = ScrollView(activity).apply {
+            setBackgroundResource(R.drawable.bg_menu)
+            clipToOutline = true
+            addView(list)
+        }
+        val popup = PopupWindow(scroll, (300 * dp).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, true)
         groups.forEachIndexed { g, entries ->
             if (g > 0) {
                 list.addView(

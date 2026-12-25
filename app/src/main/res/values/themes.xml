@@ -21,6 +21,7 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:fontFamily">@font/lexend</item>
         <item name="fontFamily">@font/lexend</item>
+        <item name="materialSwitchStyle">@style/AKAvpn.Switch</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.AKAvpn.Dialog</item>
     </style>
 

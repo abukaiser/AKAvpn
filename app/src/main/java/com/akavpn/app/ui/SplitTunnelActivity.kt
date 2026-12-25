@@ -1,6 +1,7 @@
 package com.akavpn.app.ui
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.Editable
@@ -45,7 +46,8 @@ class SplitTunnelActivity : BaseActivity() {
         setContentView(R.layout.activity_split)
         applySurfaces(findViewById(R.id.root))
         excluded = settings.excludedApps.toMutableSet()
-        initial = excluded.toSet()
+        // Kept when the phone is rotated, so leaving afterwards still applies the changes.
+        initial = savedInstanceState?.getStringArrayList(KEY_INITIAL)?.toSet() ?: excluded.toSet()
 
         summary = findViewById(R.id.splitSummary)
         emptyText = findViewById(R.id.emptyText)
@@ -77,9 +79,15 @@ class SplitTunnelActivity : BaseActivity() {
         loadApps()
     }
 
-    override fun onPause() {
-        super.onPause()
-        if (isFinishing && excluded != initial) {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_INITIAL, ArrayList(initial))
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Also when leaving with Home or Recents, not only with Back.
+        if (!isChangingConfigurations && excluded != initial) {
             initial = excluded.toSet()
             Dialogs.applyNow(this)
         }
@@ -87,6 +95,9 @@ class SplitTunnelActivity : BaseActivity() {
 
     private fun loadApps() {
         lifecycleScope.launch {
+            // Apps uninstalled since they were chosen would be counted but not listed.
+            val gone = withContext(Dispatchers.IO) { excluded.toSet().filterNot(::isInstalled) }
+            if (excluded.removeAll(gone.toSet())) save()
             all = withContext(Dispatchers.IO) {
                 val pm = packageManager
                 val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -101,6 +112,13 @@ class SplitTunnelActivity : BaseActivity() {
             }
             filter(findViewById<EditText>(R.id.searchField).text.toString())
         }
+    }
+
+    private fun isInstalled(name: String): Boolean = try {
+        packageManager.getApplicationInfo(name, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
     private fun filter(query: String) {
@@ -162,5 +180,9 @@ class SplitTunnelActivity : BaseActivity() {
                 refresh()
             }
         }
+    }
+
+    private companion object {
+        const val KEY_INITIAL = "initial"
     }
 }

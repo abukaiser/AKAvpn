@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the downloaded update (cache/updates) is shared, with Android's installer. -->
+<!-- Only app files are shared: the downloaded update with Android's installer, and this app with "Send the App". -->
 <paths>
     <cache-path name="updates" path="updates/" />
 </paths>

@@ -104,6 +104,7 @@
 
     <style name="AKAvpn.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">56dp</item>
+        <item name="iconPadding">10dp</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="iconTint">?attr/colorPrimary</item>
         <item name="strokeColor">@color/surface_chip_stroke</item>
@@ -156,6 +157,12 @@
         <item name="android:fontFamily">@font/lexend_regular</item>
         <item name="fontFamily">@font/lexend_regular</item>
         <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- The default "off" colours are nearly invisible on these dark cards. -->
+    <style name="AKAvpn.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/switch_thumb</item>
+        <item name="trackDecorationTint">@color/switch_outline</item>
     </style>
 
     <!-- ======== Settings ======== -->

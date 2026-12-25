@@ -2,8 +2,19 @@
 
 What users see in the app is in [`app/src/main/assets/whats_new.md`](app/src/main/assets/whats_new.md)
 (Settings › Updates › Version history). This file records releases and how they were tested.
-Versions are `1.1.<build>`; every build from `main` is published to
+Versions are `1.2.<build>`; every build from `main` is published to
 [AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases/releases).
+
+## 1.2 (not released yet)
+- Settings › Updates: *Check automatically* (once a day when the app is opened, on by default) and *Send the App* (asks for a password; only its hash is in `UpdateLogic`), as in AKAyvid.
+- Fixed: the VPN couldn't start when an app chosen in split tunneling had been uninstalled.
+- Fixed: started by Always-on VPN, AKAvpn gave up when the network or server wasn't ready right after a restart. It now keeps trying.
+- Fixed: a cancelled connection attempt could overwrite the state of the next one (false "couldn't start" error when switching servers quickly). Cancel no longer waits for a slow server lookup.
+- Fixed: every switch in Settings showed "off" after the screen was rebuilt (rotation, new color); switches operated with TalkBack or a keyboard weren't saved.
+- Fixed: split tunneling changes weren't applied after rotating the phone or leaving with Home; rotating during Android's VPN permission question lost the connection request.
+- Security: disconnecting from the lock screen (tile; notification on Android 12+) needs an unlock; a pasted profile is cleared from the clipboard (Android 9+); updates only over https.
+- Clearer: "Starting" is no longer described as protected; "off" switches are visible; the ⋮ menu scrolls; long server names keep their IPv6 line.
+- Tested with unit and screen tests only; not yet on a phone.
 
 ## 1.1.24
 - New app icon and logo everywhere: home-screen icon (adaptive foreground, milk-white #FEFBF5 background, themed monochrome), the logo tile in the top bar and Settings › About, and the welcome logo. The 1024 × 1024 px source files are in `docs/icon/`. Screenshots updated to match.

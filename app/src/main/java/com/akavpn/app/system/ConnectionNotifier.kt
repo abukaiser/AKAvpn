@@ -84,7 +84,12 @@ class ConnectionNotifier(private val app: AkaVpnApp) {
                 .setUsesChronometer(s.phase == Phase.CONNECTED && s.connectedSinceEpochMillis > 0)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
-                .addAction(R.drawable.ic_power, app.getString(R.string.disconnect), disconnect)
+                .addAction(
+                    // From the lock screen, Android asks to unlock first (Android 12 and newer).
+                    NotificationCompat.Action.Builder(R.drawable.ic_power, app.getString(R.string.disconnect), disconnect)
+                        .setAuthenticationRequired(true)
+                        .build(),
+                )
                 .build()
             nm.notify(ID, n)
         }

@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Needed so WireGuard can reach the VPN server. The app itself contacts only GitHub, and only when
-         you tap Settings › Check for updates. -->
+    <!-- Needed so WireGuard can reach the VPN server. The app itself contacts only GitHub, to look for
+         a new version (when you tap Check for updates, and once a day unless you turn that off in Settings). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets "Check for updates" hand a downloaded AKAvpn update to Android's installer, which asks first
          and accepts only an APK signed with the same key. Remove before any Google Play release. -->
@@ -55,7 +55,7 @@
             android:name=".system.DisconnectReceiver"
             android:exported="false" />
 
-        <!-- Shares the downloaded update (cache/updates) with Android's installer. -->
+        <!-- Shares app files in cache/updates: an update with Android's installer, this app with "Send the App". -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"

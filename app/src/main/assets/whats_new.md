@@ -1,7 +1,16 @@
 # What's new in AKAvpn
 
-Newest first. "## 1.1" covers every 1.1.x build. The cloud build reads the first section for the
+Newest first. "## 1.2" covers every 1.2.x build. The cloud build reads the first section for the
 release notes, so add a section here when the version in app/build.gradle.kts changes.
+
+## 1.2
+- Check automatically: once a day when you open AKAvpn, it looks for a new version and asks before anything is downloaded. You can turn it off in Settings › Updates.
+- Send the App: Settings › Updates sends the AKAvpn app file by WhatsApp, Bluetooth and more. It asks for a password first.
+- Fixed: the VPN could not start after you uninstalled an app chosen in split tunneling.
+- Fixed: with Always-on VPN, AKAvpn keeps trying after the phone restarts instead of giving up when the network is slow.
+- Safer: disconnecting from the lock screen needs the phone to be unlocked, and a pasted profile is removed from the clipboard.
+- Fixed: switches in Settings could show the wrong position after rotating the phone or changing the color.
+- Cancel works at once while connecting, and the menu scrolls when it doesn't fit.
 
 ## 1.1
 - New app icon and logo.

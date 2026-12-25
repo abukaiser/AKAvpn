@@ -80,6 +80,19 @@ object UpdateLogic {
         return result
     }
 
+    /** The automatic check runs once a day; also when the phone's clock was set back. */
+    fun isCheckDue(now: Long, last: Long): Boolean = last <= 0 || last > now || now - last >= 24 * 60 * 60 * 1000L
+
+    /**
+     * The password for "Send the App", kept as a hash so it can't simply be read in the app or the code. It only stops
+     * someone holding the phone from sending the app; it is not strong protection.
+     */
+    private const val SEND_PASSWORD_HASH = "8f771c35f42db53047ddb2bac8895ba27f812929dfb9cfe68a07e2ae38ffb730"
+
+    fun isSendPassword(typed: String, hash: String = SEND_PASSWORD_HASH): Boolean =
+        java.security.MessageDigest.getInstance("SHA-256").digest("AKAvpn:${typed.trim()}".toByteArray())
+            .joinToString("") { "%02x".format(it) } == hash
+
     /** "45.3 MB". */
     fun formatSize(bytes: Long): String =
         if (bytes >= 1_048_576) String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576.0)

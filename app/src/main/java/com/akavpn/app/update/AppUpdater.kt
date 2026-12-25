@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.akavpn.app.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -30,7 +31,8 @@ data class ReleaseInfo(
  * In-app updates from the public abukaiser/AKAvpn-releases repository (APKs only, no code),
  * where the cloud build publishes every build from main.
  *
- * The app goes online for this only when the user taps "Check for updates" (no automatic check).
+ * The app goes online for this when the user taps "Check for updates", and once a day when it is opened
+ * (Settings › Updates › Check automatically); the APK is downloaded only after the user says so.
  * It reads latest.json, which the workflow attaches to every release, as an ordinary download
  * (github.com/<repo>/releases/latest/download/latest.json): unlike api.github.com it has no
  * 60-requests-per-hour limit, which phones on mobile data (many users behind one address) hit.
@@ -122,6 +124,7 @@ class AppUpdater(private val context: Context) {
      */
     suspend fun download(release: ReleaseInfo, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val asset = release.apk ?: throw UpdateException(UpdateException.Reason.NO_APK)
+        if (!asset.url.startsWith("https://", ignoreCase = true)) throw UpdateException(UpdateException.Reason.NOT_AKAVPN)
         updatesDir.mkdirs()
         val target = File(updatesDir, "AKAvpn-update-${release.version}.apk")
         val partial = File(updatesDir, target.name + ".part")
@@ -191,8 +194,44 @@ class AppUpdater(private val context: Context) {
         )
     }
 
-    /** Opens the releases page in the browser (when a release has no APK). */
-    fun openReleasePage(url: String = RELEASES_URL): Boolean = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    fun autoCheckDue(): Boolean = UpdateLogic.isCheckDue(System.currentTimeMillis(), prefs.getLong(KEY_LAST_AUTO_CHECK, 0))
+    fun rememberAutoCheck() = prefs.edit().putLong(KEY_LAST_AUTO_CHECK, System.currentTimeMillis()).apply()
+
+    /**
+     * A copy of the installed app file with a readable name, to send to someone. It is in the updates folder, which
+     * the FileProvider may share a file from, and which is emptied after the next update.
+     */
+    suspend fun appFile(): File = withContext(Dispatchers.IO) {
+        val installed = File(context.applicationInfo.sourceDir)
+        val copy = File(updatesDir, "send/AKAvpn-${UpdateLogic.cleanVersion(currentVersion)}.apk")
+        if (copy.length() != installed.length() || copy.lastModified() < installed.lastModified()) {
+            copy.parentFile!!.mkdirs()
+            // Under another name until it is complete, so half a file is never sent.
+            val partial = File(copy.path + ".part")
+            try {
+                installed.copyTo(partial, overwrite = true)
+                copy.delete()
+                if (!partial.renameTo(copy)) throw IOException("Could not save the copy")
+            } finally {
+                partial.delete()
+            }
+        }
+        copy
+    }
+
+    /** Android's Share sheet (WhatsApp, Bluetooth, Quick Share…) with [apk]. */
+    fun send(apk: File): Boolean {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", apk)
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("application/vnd.android.package-archive")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return start(Intent.createChooser(intent, context.getString(R.string.send_app)))
+    }
+
+    /** Opens the releases page in the browser (when a release has no APK). Web addresses only. */
+    fun openReleasePage(url: String): Boolean =
+        start(Intent(Intent.ACTION_VIEW, Uri.parse(url.takeIf { it.startsWith("https://", ignoreCase = true) } ?: RELEASES_URL)))
 
     /**
      * Called once at start. If this version is newer than the one that ran last time, deletes the
@@ -232,6 +271,7 @@ class AppUpdater(private val context: Context) {
         const val LATEST_MANIFEST_URL = "https://github.com/$GITHUB_REPO/releases/latest/download/latest.json"
         const val LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
         private const val WHATS_NEW_ASSET = "whats_new.md"
+        const val KEY_LAST_AUTO_CHECK = "last_auto_check"
         private const val KEY_LAST_RUN_VERSION = "last_run_version"
     }
 }

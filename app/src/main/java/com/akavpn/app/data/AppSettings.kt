@@ -66,6 +66,11 @@ class AppSettings(context: Context) {
         get() = prefs.getStringSet(KEY_EXCLUDED, emptySet())?.toSet() ?: emptySet()
         set(v) = prefs.edit { putStringSet(KEY_EXCLUDED, v.toSet()) }
 
+    /** Settings › Updates › Check automatically: at most once a day, when the app is opened. */
+    var autoUpdateCheck: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_UPDATE, true)
+        set(v) = prefs.edit { putBoolean(KEY_AUTO_UPDATE, v) }
+
     private inline fun <reified T : Enum<T>> enumOr(key: String, default: T): T {
         val name = prefs.getString(key, null) ?: return default
         return enumValues<T>().firstOrNull { it.name == name } ?: default
@@ -81,6 +86,7 @@ class AppSettings(context: Context) {
         private const val KEY_NOTIFICATION = "notification"
         private const val KEY_HAPTICS = "haptics"
         private const val KEY_DNS = "dns"
+        private const val KEY_AUTO_UPDATE = "auto_update"
         private const val KEY_EXCLUDED = "excluded_apps"
     }
 }

@@ -30,9 +30,10 @@ sealed interface UpdateState {
  * App-wide state of the in-app update (held by AkaVpnApp), so a download keeps running when
  * Settings is closed, and the "AKAvpn was updated" notice after an update.
  */
-class UpdateManager(context: Context) {
+class UpdateManager(context: Context, fetchLatest: (suspend () -> ReleaseInfo)? = null) {
     private val appContext = context.applicationContext
     private val updater = AppUpdater(appContext)
+    private val fetchLatest = fetchLatest ?: updater::fetchLatest
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state
@@ -50,6 +51,56 @@ class UpdateManager(context: Context) {
 
     fun versionHistory(): List<VersionNotes> = updater.versionHistory()
 
+    private val _offered = MutableStateFlow(false)
+    /** The automatic check found a new version: Home asks about it. */
+    val offered: StateFlow<Boolean> = _offered
+    private var autoJob: Job? = null
+
+    fun dismissOffer() {
+        _offered.value = false
+    }
+
+    /**
+     * Once a day when the app is opened, if [enabled] (Settings › Updates › Check automatically). Says nothing unless
+     * there is a new version; without internet it tries again the next time the app is opened.
+     */
+    fun autoCheck(enabled: () -> Boolean) {
+        if (autoJob?.isActive == true || _state.value != UpdateState.Idle || !enabled() || !updater.autoCheckDue()) return
+        autoJob = scope.launch {
+            try {
+                val release = fetchLatest()
+                updater.rememberAutoCheck()
+                // Not if the user started a check by hand in the meantime.
+                if (updater.isNewer(release) && _state.value == UpdateState.Idle) {
+                    _state.value = UpdateState.Available(release)
+                    _offered.value = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Offline or GitHub unreachable: not worth interrupting anyone for.
+            }
+        }
+    }
+
+    private var sendJob: Job? = null
+
+    /** Settings › Updates › Send the App: the installed app file, through Android's Share sheet. False (nothing sent) when [password] is wrong. */
+    fun sendApp(password: String): Boolean {
+        if (!UpdateLogic.isSendPassword(password)) return false
+        if (sendJob?.isActive == true) return true
+        sendJob = scope.launch {
+            try {
+                if (!updater.send(updater.appFile())) toast(R.string.send_app_no_target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                toast(R.string.send_app_failed)
+            }
+        }
+        return true
+    }
+
     fun check() {
         // A running download or a finished one waiting for the installer is shown as it is.
         when (_state.value) {
@@ -60,7 +111,7 @@ class UpdateManager(context: Context) {
         _state.value = UpdateState.Checking
         job = scope.launch {
             _state.value = try {
-                val release = updater.fetchLatest()
+                val release = fetchLatest()
                 if (updater.isNewer(release)) UpdateState.Available(release) else UpdateState.UpToDate(release.version)
             } catch (e: CancellationException) {
                 throw e

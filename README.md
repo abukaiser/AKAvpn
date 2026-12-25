@@ -102,6 +102,9 @@ You'll need Android 8.0 or newer. Do all of this on your phone.
 tap **Update**: AKAvpn downloads it and Android asks "Do you want to update this app?". The first
 time, Android asks you to allow installing from AKAvpn (**Allow from this source**). Your profiles and
 settings are kept; the VPN turns off during the update, so connect again afterwards.
+**Check automatically** (on by default) looks for a new version once a day when you open the app, and asks
+before anything is downloaded. **Send the App** shares the installed AKAvpn file (WhatsApp, Bluetooth and
+more) after a password; your VPN profiles are never included.
 **Settings** › **Version history** shows what changed. Every version is also listed on the
 [AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases/releases) page, newest first.
 
@@ -109,13 +112,13 @@ settings are kept; the VPN turns off during the update, so connect again afterwa
 <summary>How the cloud build works (optional)</summary>
 
 The file `.github/workflows/build.yml` tells GitHub Actions to build and test the app every time
-the code changes. Each build from `main` is published as its own release (`v1.1.N`, with the file
-`AKAvpn-1.1.N.apk`), where N is the build number, both in this repository and in the public
+the code changes. Each build from `main` is published as its own release (`v1.2.N`, with the file
+`AKAvpn-1.2.N.apk`), where N is the build number, both in this repository and in the public
 [AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases) repository, which holds only the APKs
 and the `latest.json` that the app's *Check for updates* reads. Publishing there needs the repository
 secret `RELEASES_TOKEN` (a fine-grained token with *Contents: Read and write* on AKAvpn-releases).
 The release notes come from the first section of `app/src/main/assets/whats_new.md`, which must match
-the version in `app/build.gradle.kts` (add a `## 1.2` section when you change it to 1.2). Builds from other branches are tested, but aren't published. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
+the version in `app/build.gradle.kts` (add a `## 1.3` section when you change it to 1.3). Builds from other branches are tested, but aren't published. To rebuild by hand: repository › **Actions** › **Build AKAvpn** › **Run workflow**.
 
 Android only installs an update if it's signed with the same key as the installed app. The first
 cloud build creates that key and stores it in the repository's GitHub Actions cache. GitHub deletes
@@ -194,7 +197,7 @@ Android has a built-in kill switch. It also starts the VPN automatically after a
 2. Tap the ⚙️ next to **AKAvpn**.
 3. Turn on **Always-on VPN** and **Block connections without VPN**.
 
-With this on, no app can reach the internet unless AKAvpn is connected. This includes the brief
+After a restart it keeps trying until the network is ready. With this on, no app can reach the internet unless AKAvpn is connected. This includes the brief
 moment while you switch profiles. AKAvpn connects your selected profile when Android starts it.
 
 ---

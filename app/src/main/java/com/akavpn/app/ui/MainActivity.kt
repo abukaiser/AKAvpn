@@ -41,6 +41,7 @@ import com.akavpn.app.config.ProfileValidator
 import com.akavpn.app.data.DnsChoice
 import com.akavpn.app.data.Profile
 import com.akavpn.app.data.ThemeMode
+import com.akavpn.app.update.UpdateState
 import com.akavpn.app.vpn.Phase
 import com.akavpn.app.vpn.VpnUiState
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -48,7 +49,10 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -96,6 +100,8 @@ class MainActivity : BaseActivity() {
     private var profiles: List<Profile> = emptyList()
     private var pendingConnectId: String? = null
     private var pendingAutoConnect = false
+    private var autoCheckJob: Job? = null
+    private lateinit var updateDialogs: UpdateDialogs
     private var pulse: ObjectAnimator? = null
     private var lastPhase: Phase? = null
 
@@ -127,7 +133,7 @@ class MainActivity : BaseActivity() {
         pendingConnectId = null
         if (result.resultCode == Activity.RESULT_OK && id != null) {
             app.vpn.connect(id)
-        } else {
+        } else if (result.resultCode != Activity.RESULT_OK) {
             showMessage(
                 "VPN permission not given",
                 "Android asks once for permission before any app can create a VPN. Tap Connect again and choose OK.\n\n" +
@@ -138,6 +144,8 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingConnectId = savedInstanceState?.getString(KEY_PENDING_CONNECT)
+        updateDialogs = UpdateDialogs(this, app.updates)
         setContentView(R.layout.activity_main)
         bindViews()
         applySurfaces(findViewById(R.id.root))
@@ -171,6 +179,16 @@ class MainActivity : BaseActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { app.vpn.state.collect { render(it) } }
+                // A new version found by the automatic check; one found in Settings is shown there.
+                launch {
+                    combine(app.updates.state, app.updates.offered) { state, offered -> state to offered }.collect { (state, offered) ->
+                        when {
+                            !offered -> updateDialogs.close()
+                            state is UpdateState.Idle -> app.updates.dismissOffer()
+                            else -> updateDialogs.render(state)
+                        }
+                    }
+                }
                 // Refresh the timer and "last reply x seconds ago" even when nothing else changes.
                 launch {
                     while (true) {
@@ -190,6 +208,8 @@ class MainActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_PAGE, bottomNav.selectedItemId)
+        // Rotating while Android asks for VPN permission must not lose what to connect.
+        outState.putString(KEY_PENDING_CONNECT, pendingConnectId)
     }
 
     override fun onStart() {
@@ -199,9 +219,16 @@ class MainActivity : BaseActivity() {
 
     override fun onStop() {
         super.onStop()
+        updateDialogs.close()
         pulse?.cancel()
         pulse = null
         lastPhase = null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from Android's "Install unknown apps" switch.
+        app.updates.onResume()
     }
 
     // ------------------------------------------------------------------ setup
@@ -374,6 +401,16 @@ class MainActivity : BaseActivity() {
             }
             render(app.vpn.state.value)
             maybeAutoConnect()
+            autoCheckForUpdates()
+        }
+    }
+
+    /** Waits until the VPN is on or off: while it connects, nothing gets through and the check would fail. */
+    private fun autoCheckForUpdates() {
+        if (autoCheckJob?.isActive == true) return
+        autoCheckJob = lifecycleScope.launch {
+            app.vpn.state.first { it.phase == Phase.CONNECTED || it.phase == Phase.DISCONNECTED }
+            app.updates.autoCheck { settings.autoUpdateCheck }
         }
     }
 
@@ -425,7 +462,7 @@ class MainActivity : BaseActivity() {
     }
 
     private sealed interface ImportOutcome {
-        data class Saved(val profile: Profile, val notes: List<String>) : ImportOutcome
+        data class Saved(val profile: Profile, val notes: List<String>, val clipboardCleared: Boolean = false) : ImportOutcome
         data class Rejected(val title: String, val detail: String) : ImportOutcome
     }
 
@@ -442,7 +479,7 @@ class MainActivity : BaseActivity() {
     private fun importFromClipboard() {
         app.vpn.clearError()
         val clip = getSystemService(ClipboardManager::class.java)?.primaryClip
-        val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(this)?.toString() else null
+        val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).text?.toString() else null
         if (text.isNullOrBlank()) {
             showMessage(getString(R.string.paste_empty_title), getString(R.string.paste_empty_body))
             return
@@ -453,9 +490,18 @@ class MainActivity : BaseActivity() {
             }
             when (val result = ProfileValidator.validate(text)) {
                 is ImportResult.Invalid -> ImportOutcome.Rejected(result.problem.title, result.problem.detail)
-                is ImportResult.Valid -> ImportOutcome.Saved(app.store.add(getString(R.string.pasted_profile_name), result), result.notes)
+                is ImportResult.Valid -> {
+                    val saved = app.store.add(getString(R.string.pasted_profile_name), result)
+                    ImportOutcome.Saved(saved, result.notes, clipboardCleared = clearClipboard())
+                }
             }
         }
+    }
+
+    /** The copied configuration holds the private key: don't leave it where other apps can paste it. */
+    private fun clearClipboard(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        return runCatching { getSystemService(ClipboardManager::class.java).clearPrimaryClip() }.isSuccess
     }
 
     private fun runImport(work: suspend () -> ImportOutcome) {
@@ -476,7 +522,9 @@ class MainActivity : BaseActivity() {
                     val notes = if (outcome.notes.isEmpty()) "" else "\n\nGood to know:\n• " + outcome.notes.joinToString("\n• ")
                     showMessage(
                         "Profile imported",
-                        "“${outcome.profile.name}” is saved and encrypted on this phone. For safety, delete the downloaded .conf file (or the copied text) now.$notes",
+                        "“${outcome.profile.name}” is saved and encrypted on this phone. " +
+                            (if (outcome.clipboardCleared) "The copied text was removed from the clipboard, because it contains your private key."
+                            else "For safety, delete the downloaded .conf file (or the copied text) now.") + notes,
                     )
                     bottomNav.selectedItemId = R.id.nav_home
                 }
@@ -582,12 +630,19 @@ class MainActivity : BaseActivity() {
         val look = when (s.phase) {
             Phase.DISCONNECTED -> Look(
                 R.color.status_off, "Not protected", "Not connected",
-                "Tap the button to protect this phone. Right now it uses its normal internet connection.", R.drawable.ic_power,
+                if (s.error != null) "The last try didn't work: see why below. This phone uses its normal internet connection."
+                else "Tap the button to protect this phone. Right now it uses its normal internet connection.", R.drawable.ic_power,
             )
             Phase.CONNECTING -> if (s.reconnecting) {
                 Look(
                     R.color.status_wait, "Reconnecting", "Connecting…",
                     "The server stopped answering (last reply $lastReply). Still trying. Your traffic stays inside the VPN and is blocked until it answers.",
+                    R.drawable.ic_shield,
+                )
+            } else if (s.starting) {
+                Look(
+                    R.color.status_wait, "Starting", "Connecting…",
+                    "Starting the VPN. Your phone isn't protected yet.",
                     R.drawable.ic_shield,
                 )
             } else {
@@ -690,6 +745,7 @@ class MainActivity : BaseActivity() {
         const val PAGE_HELP = "help"
         const val LEAK_TEST_URL = "https://ipleak.net"
         private const val KEY_PAGE = "page"
+        private const val KEY_PENDING_CONNECT = "pending_connect"
         /** Ring is 152dp inside a 196dp frame. */
         private const val HALO_MIN = 152f / 196f
 

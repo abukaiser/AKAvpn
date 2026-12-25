@@ -24,6 +24,7 @@ class VpnTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
+        watch?.cancel()
         watch = CoroutineScope(Dispatchers.Main).launch { app.vpn.state.collect { refresh() } }
     }
 
@@ -37,7 +38,8 @@ class VpnTileService : TileService() {
         super.onClick()
         val s = app.vpn.state.value
         if (s.phase != Phase.DISCONNECTED) {
-            app.vpn.disconnect()
+            // Someone holding a locked phone must not be able to switch the protection off.
+            if (isLocked && isSecure) unlockAndRun { app.vpn.disconnect() } else app.vpn.disconnect()
             return
         }
         val id = app.store.selectedId

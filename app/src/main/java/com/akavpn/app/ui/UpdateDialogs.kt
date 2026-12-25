@@ -2,10 +2,12 @@ package com.akavpn.app.ui
 
 import android.app.Activity
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import com.akavpn.app.R
 import com.akavpn.app.update.UpdateLogic
 import com.akavpn.app.update.UpdateManager
@@ -13,9 +15,11 @@ import com.akavpn.app.update.UpdateState
 import com.akavpn.app.update.VersionNotes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
 /**
- * Shows [UpdateManager]'s state as a dialog in [activity] (Settings). Call [render] with every
+ * Shows [UpdateManager]'s state as a dialog in [activity] (Settings, or Home for an automatic check). Call [render] with every
  * state; a new kind of state replaces the dialog, a download's progress updates it in place.
  * "Hide" or "Later" closes it while a download (or a finished one) is kept; tapping
  * Check for updates again shows it.
@@ -133,7 +137,6 @@ class UpdateDialogs(private val activity: Activity, private val updates: UpdateM
                 b.setTitle(R.string.update_failed_title)
                 b.setMessage(activity.getString(state.message, state.arg))
                 b.setPositiveButton(R.string.update_try_again) { _, _ ->
-                    updates.dismiss()
                     if (state.release != null) updates.download(state.release) else updates.check()
                 }
                 b.setNegativeButton(R.string.update_close) { _, _ -> updates.dismiss() }
@@ -179,6 +182,44 @@ class UpdateDialogs(private val activity: Activity, private val updates: UpdateM
     }
 
     companion object {
+        /** "Send the App": asks for the password every time, then opens Android's Share sheet. */
+        fun sendApp(activity: Activity, updates: UpdateManager): AlertDialog {
+            val view = activity.layoutInflater.inflate(R.layout.dialog_send_app, null)
+            val box = view.findViewById<TextInputLayout>(R.id.sendPasswordBox)
+            val field = view.findViewById<TextInputEditText>(R.id.sendPassword)
+            val dialog = MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.send_app)
+                .setMessage(R.string.send_app_prompt)
+                .setView(view)
+                .setNegativeButton(R.string.update_cancel, null)
+                .setPositiveButton(R.string.send_app_send, null)
+                .create()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            dialog.show()
+            val send = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            fun submit() {
+                if (updates.sendApp(field.text.toString())) {
+                    dialog.dismiss()
+                } else {
+                    field.text?.clear()
+                    box.error = activity.getString(R.string.send_app_wrong)
+                }
+            }
+            send.isEnabled = false
+            field.doAfterTextChanged {
+                send.isEnabled = !it.isNullOrBlank()
+                if (send.isEnabled) box.error = null
+            }
+            // Set here, not in the builder, so a wrong password doesn't close the dialog.
+            send.setOnClickListener { submit() }
+            field.setOnEditorActionListener { _, _, _ ->
+                if (send.isEnabled) submit()
+                true
+            }
+            field.requestFocus()
+            return dialog
+        }
+
         /** "Version history": what changed in each version, this one marked. */
         fun history(activity: Activity, updates: UpdateManager) {
             val current = UpdateLogic.marketingVersion(updates.currentVersion)
