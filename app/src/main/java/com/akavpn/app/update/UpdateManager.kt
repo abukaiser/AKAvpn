@@ -3,6 +3,7 @@ package com.akavpn.app.update
 import android.content.Context
 import android.widget.Toast
 import com.akavpn.app.R
+import com.akavpn.app.system.localized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -198,5 +199,5 @@ class UpdateManager(context: Context, fetchLatest: (suspend () -> ReleaseInfo)? 
         else -> UpdateState.Failed(R.string.update_err_other, release = release)
     }
 
-    private fun toast(res: Int) = Toast.makeText(appContext, res, Toast.LENGTH_LONG).show()
+    private fun toast(res: Int) = Toast.makeText(appContext, appContext.localized().getString(res), Toast.LENGTH_LONG).show()
 }

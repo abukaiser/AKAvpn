@@ -13,7 +13,7 @@ lookups** go through the VPN.
 - If the server can't carry IPv6, IPv6 is **blocked** while connected, so it can't leak around the VPN.
 - Profiles (including your private key) are **encrypted** with a key kept in the phone's Android Keystore. They're never backed up or synced. Deleting a profile erases its keys.
 - No ads, no analytics, no traffic logs, no servers of our own, no paid services.
-- **Check for updates** in Settings: AKAvpn contacts GitHub only when you tap it, downloads the new version and opens Android's installer. Your profiles and settings are kept.
+- **Check for updates** in Settings: AKAvpn contacts GitHub when you tap it (and once a day if *Check automatically* is on), downloads the new version and opens Android's installer. Your profiles and settings are kept.
 
 <p>
   <img src="docs/screenshots/welcome.jpg" width="200" alt="Welcome screen">
@@ -31,6 +31,11 @@ lookups** go through the VPN.
   <img src="docs/screenshots/settings.jpg" width="200" alt="Settings">
   <img src="docs/screenshots/split.jpg" width="200" alt="Split tunneling">
 </p>
+<p>
+  <img src="docs/screenshots/paused.jpg" width="200" alt="VPN paused">
+  <img src="docs/screenshots/usage.jpg" width="200" alt="Data usage per day">
+  <img src="docs/screenshots/bangla.jpg" width="200" alt="Home in Bangla">
+</p>
 
 ### What's in the ⋮ menu
 
@@ -38,14 +43,25 @@ lookups** go through the VPN.
 |---|---|
 | **Settings** | Appearance (Dark / Black AMOLED, Carbon / Flat / Glass style, 7 colour themes, font size), connection, notifications, privacy, updates (check for updates, version history) and about |
 | **Servers & profiles** | Switch between your saved WireGuard profiles (switching while connected moves the VPN over) |
-| **Import from file** / **Paste from clipboard** | Add a profile from a `.conf` file or from copied configuration text |
-| **Split tunneling** | Choose apps that connect directly, outside the VPN (for banking or casting apps that dislike VPNs) |
+| **Import from file** / **Paste from clipboard** / **Scan QR code** | Add a profile from a `.conf` file, copied configuration text or a WireGuard QR code |
+| **Split tunneling** | Choose apps that connect directly, outside the VPN (for banking or casting apps that dislike VPNs), or the only apps that use the VPN |
 | **Kill switch** | Explains and opens Android's *Always-on VPN* + *Block connections without VPN* |
 | **DNS** | Keep your provider's DNS (default) or use Cloudflare, Quad9, Google or AdGuard. Lookups always stay inside the VPN |
+| **Data usage** | How much data went through the VPN each day (only amounts; kept on the phone for 60 days) |
 | **Leak test**, **Help & guides**, **About AKAvpn** | Check for leaks, step-by-step guides, version and credits |
 
 Also new: a connection timer, an optional status notification with a **Disconnect** button,
-a **Quick Settings tile**, auto-connect on launch, and haptic feedback.
+a **Quick Settings tile**, a **home screen widget**, auto-connect on launch, and haptic feedback.
+
+### More features
+
+- **Pause** (Home, while connected): turns the VPN off for 5, 15 or 60 minutes, then on again. This phone isn't protected meanwhile. With AKAvpn closed, Android may resume a few minutes late.
+- **Connect on unknown Wi-Fi** (Settings › Connection): connects when you join a Wi-Fi network that isn't in **Trusted Wi-Fi networks**. Usually at once; if Android stopped AKAvpn it can take about 15 minutes or longer. Android tells a Wi-Fi's name only to apps with location permission ("Allow all the time"); AKAvpn never reads your location. Without it, AKAvpn connects on every Wi-Fi.
+- **Test server speed** (Servers): shows how quickly each server answers and offers the quickest. Works while disconnected. A server that doesn't answer may still work.
+- **Rename** (Servers › ⋮ next to a server). A country code in capitals in the name (such as `NL Home`) shows its flag.
+- **App lock** (Settings › Privacy): fingerprint, face or phone PIN to open AKAvpn, after 30 seconds away. The widget, tile and notification keep working without it.
+- **Kill switch status** (Home › Protection): whether Android really blocks internet without the VPN. Android tells this only while connected, on Android 10 or newer.
+- **Language** (Settings › Appearance): English or Bangla. Details of a rejected profile and the version notes are in English only.
 
 > **You don't need a computer.** GitHub builds the app for free in the cloud. You download it
 > and install it on your phone in your phone's web browser.
@@ -168,6 +184,7 @@ If it ever leaks, delete that configuration in your Proton account and download 
 2. In the file picker, open **Downloads** and tap the `.conf` file.
 3. You'll see **Profile imported**, plus a note such as *"This server doesn't support IPv6, so IPv6
    is blocked while you're connected."* That's expected for Proton.
+   You can also tap **Scan QR code** if your provider or computer shows a WireGuard QR code.
 4. **Delete the downloaded `.conf` file** from your Downloads folder. AKAvpn now has its own
    encrypted copy.
 
@@ -262,10 +279,12 @@ app/src/main/java/com/akavpn/app/
   config/ProfileValidator.kt  checks a .conf file, explains problems, forces "all traffic + DNS through the VPN"
   data/SecureBox.kt           AES-256-GCM encryption with a non-exportable Android Keystore key
   data/ProfileStore.kt        saves encrypted profiles in private, never-backed-up app storage
-  vpn/VpnController.kt        starts/stops WireGuard, waits for a real handshake, 20 s timeout
+  data/UsageStore.kt          bytes per day, on this phone only
+  vpn/VpnController.kt        starts/stops/pauses WireGuard, waits for a real handshake, 20 s timeout
+  system/                     notification, tile, widget, Wi-Fi auto-connect, ping
   ui/MainActivity.kt          the screen: Home, Profiles and Help tabs
 app/src/main/res/             layouts, colours, icons, logo, fonts (Nunito + Lexend)
-app/src/test/...              18 profile-validator tests + 3 screen render tests (Robolectric)
+app/src/test/...              unit tests and screen render tests (Robolectric)
 docs/screenshots/             pictures of every screen: the render tests save them to app/build/screenshots/,
                               then they are scaled to 540 px wide and copied here by hand
 docs/icon/                    the app icon and logo: 1024 × 1024 px foreground, monochrome and background
@@ -274,7 +293,8 @@ docs/icon/                    the app icon and logo: 1024 × 1024 px foreground,
 
 How "no leaks" is enforced:
 - Every imported profile is rewritten to `AllowedIPs = 0.0.0.0/0, ::/0` with exactly one server,
-  so Android sends **all** IPv4 and IPv6 traffic into the tunnel. Per-app exclusions are removed.
+  so Android sends **all** IPv4 and IPv6 traffic into the tunnel. Per-app rules in the file are removed;
+  only your own choice in Split tunneling applies.
 - When the server has no IPv6 address (Proton Free), IPv6 still goes into the tunnel, which can't
   carry it. It's blocked instead of leaking.
 - A DNS server from the provider is required. Profiles without one are rejected.
@@ -285,6 +305,6 @@ How "no leaks" is enforced:
 The screen pictures are made by the render tests (`./gradlew testDebugUnitTest`). The tests write
 full-size versions to `app/build/screenshots/`.
 
-License note: fonts Nunito and Lexend are under the SIL Open Font License (see `licenses/`). The WireGuard library is © WireGuard LLC under the Apache-2.0 license.
+License note: fonts Nunito and Lexend are under the SIL Open Font License (see `licenses/`). The QR scanner is ZXing (Apache-2.0). The WireGuard library is © WireGuard LLC under the Apache-2.0 license.
 "WireGuard" is a registered trademark of Jason A. Donenfeld. AKAvpn is not affiliated with
 WireGuard or Proton.

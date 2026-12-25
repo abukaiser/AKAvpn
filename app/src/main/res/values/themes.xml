@@ -25,6 +25,11 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.AKAvpn.Dialog</item>
     </style>
 
+    <!-- The widget's tap: nothing to see. -->
+    <style name="Theme.AKAvpn.Invisible" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <style name="ThemeOverlay.AKAvpn.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/surface_menu</item>
         <item name="colorSurfaceContainerHigh">@color/surface_menu</item>

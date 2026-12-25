@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.akavpn.app.AkaVpnApp
 import com.akavpn.app.R
 import com.akavpn.app.update.AppUpdater
+import com.akavpn.app.vpn.KillSwitch
 import com.akavpn.app.vpn.Phase
 import com.akavpn.app.vpn.VpnUiState
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -144,7 +145,7 @@ class MainScreenRenderTest {
         val list = (popup.contentView as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup
         val titles = (0 until list.childCount).mapNotNull { list.getChildAt(it).findViewById<android.widget.TextView>(R.id.menuTitle)?.text?.toString() }
         assertEquals(
-            listOf("Settings", "Servers & profiles", "Import from file", "Paste from clipboard", "Split tunneling", "Kill switch", "DNS", "Leak test", "Help & guides", "About AKAvpn"),
+            listOf("Settings", "Servers & profiles", "Import from file", "Paste from clipboard", "Scan QR code", "Split tunneling", "Kill switch", "DNS", "Data usage", "Leak test", "Help & guides", "About AKAvpn"),
             titles,
         )
         snapView(popup.contentView, "8_menu")
@@ -213,6 +214,145 @@ class MainScreenRenderTest {
         assertEquals(true, app.settings.autoConnect)
         (switchOf(a, "Auto-connect").parent as View).performClick()
         assertEquals(false, app.settings.autoConnect)
+    }
+
+    private fun text(a: android.app.Activity, id: Int) = a.findViewById<android.widget.TextView>(id).text.toString()
+
+    @Test
+    fun pausedAndSpeedAndKillSwitchRender() {
+        seedProfiles()
+        app.vpn.showStateForPreview(VpnUiState())
+        val a = launch()
+        assertEquals(false, visible(a, R.id.pauseButton))
+        app.vpn.showStateForPreview(
+            VpnUiState(
+                phase = Phase.CONNECTED, profileId = "a", killSwitch = KillSwitch.ON,
+                lastHandshakeEpochMillis = System.currentTimeMillis() - 12_000, rxBytes = 48_300_000, txBytes = 3_100_000,
+                connectedSinceEpochMillis = System.currentTimeMillis() - 761_000,
+            ),
+            speeds = List(60) { com.akavpn.app.vpn.Speed((900_000 * (1 + kotlin.math.sin(it / 6.0))).toLong(), 60_000L + it * 3_000) },
+        )
+        settle()
+        assertEquals(true, visible(a, R.id.pauseButton))
+        assertEquals("Pause", text(a, R.id.pauseButton))
+        a.findViewById<androidx.core.widget.NestedScrollView>(R.id.pageHome)?.scrollTo(0, 1500)
+        snap(a, "13_speed")
+        a.findViewById<androidx.core.widget.NestedScrollView>(R.id.pageHome)?.scrollTo(0, 0)
+        app.vpn.showStateForPreview(VpnUiState(pausedUntilEpochMillis = System.currentTimeMillis() + 290_000))
+        settle()
+        assertEquals("Resume now", text(a, R.id.connectButton))
+        assertEquals("Stay disconnected", text(a, R.id.pauseButton))
+        snap(a, "14_paused")
+    }
+
+    private fun phoneHasScreenLock(yes: Boolean) = org.robolectric.shadow.api.Shadow
+        .extract<org.robolectric.shadows.ShadowBiometricManager>(app.getSystemService(android.hardware.biometrics.BiometricManager::class.java))
+        .setCanAuthenticate(yes)
+
+    private fun seedUsage() {
+        val e = app.getSharedPreferences("usage", Context.MODE_PRIVATE).edit().clear()
+        for (i in 0 until 30) if (i % 5 != 4) e.putString(java.time.LocalDate.now().minusDays(i.toLong()).toString(), "${(i * 37 % 23 + 2) * 61_000_000L},${(i * 13 % 7 + 1) * 24_000_000L}")
+        e.commit()
+    }
+
+    @Test
+    fun usageScreenRenders() {
+        seedUsage()
+        val a = Robolectric.buildActivity(UsageActivity::class.java).setup().get()
+        snap(a, "15_usage_7")
+        a.findViewById<View>(R.id.range30).performClick()
+        assertEquals("Through the VPN in the last 30 days", text(a, R.id.usageTotalLabel))
+        snap(a, "16_usage_30")
+    }
+
+    @Test
+    fun onlyTheseAppsModeKeepsItsOwnList() {
+        for (name in listOf("com.example.bank", "com.example.tv")) {
+            shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+                packageName = name
+                applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name }
+            })
+        }
+        app.settings.excludedApps = setOf("com.example.bank")
+        val a = Robolectric.buildActivity(SplitTunnelActivity::class.java).setup().get()
+        settle()
+        assertEquals("1 app bypasses the VPN", text(a, R.id.splitSummary))
+        a.findViewById<View>(R.id.modeOnly).performClick()
+        settle()
+        assertEquals("All apps use the VPN", text(a, R.id.splitSummary))
+        assertEquals(setOf("com.example.bank"), app.settings.excludedApps)
+        app.settings.onlyApps = setOf("com.example.tv")
+        assertEquals(true, app.settings.splitActive)
+        snap(a, "17_split_only")
+    }
+
+    @Test
+    fun lockScreenCoversTheAppWithoutTheRightFinger() {
+        seedProfiles()
+        phoneHasScreenLock(true)
+        app.settings.appLock = true
+        val a = launch()
+        assertEquals(View.INVISIBLE, a.findViewById<View>(android.R.id.content).visibility)
+        assertEquals(LockActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
+        assertEquals(true, a.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE != 0)
+        val l = Robolectric.buildActivity(LockActivity::class.java).setup().get()
+        assertEquals(false, l.isFinishing)
+        snap(l, "18_lock")
+    }
+
+    @Test
+    fun removingThePhonesScreenLockDoesNotLockYouOut() {
+        phoneHasScreenLock(false)
+        app.settings.appLock = true
+        val l = Robolectric.buildActivity(LockActivity::class.java).setup().get()
+        assertEquals(true, l.isFinishing)
+        assertEquals(false, app.settings.appLock)
+    }
+
+    @Test
+    fun banglaRenders() {
+        seedProfiles()
+        seedUsage()
+        app.settings.language = "bn"
+        app.settings.fontScale = 1.15f
+        app.vpn.showStateForPreview(VpnUiState())
+        val a = launch()
+        assertEquals("সংযোগ করুন", text(a, R.id.connectButton))
+        snap(a, "19_bn_home")
+        a.findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId = R.id.nav_profiles
+        snap(a, "20_bn_servers")
+        val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        s.findViewById<androidx.core.widget.NestedScrollView>(R.id.settingsScroll).scrollTo(0, 2600)
+        snap(s, "21_bn_settings")
+        snap(Robolectric.buildActivity(UsageActivity::class.java).setup().get(), "22_bn_usage")
+    }
+
+    @Test
+    fun widgetShowsTheState() {
+        seedProfiles()
+        for ((state, status) in listOf(
+            VpnUiState() to "Not protected",
+            VpnUiState(phase = Phase.CONNECTED, profileId = "c") to "Protected",
+            VpnUiState(pausedUntilEpochMillis = 5) to "Paused",
+        )) {
+            val v = com.akavpn.app.system.VpnWidget.views(app, state).apply(app, android.widget.FrameLayout(app))
+            assertEquals(status, v.findViewById<android.widget.TextView>(R.id.widgetStatus).text.toString())
+            v.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(210, View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, 600, 210)
+            snapView(v, "23_widget_" + status.replace(' ', '_'))
+        }
+    }
+
+    @Test
+    fun widgetTapConnectsTheSelectedServer() {
+        seedProfiles()
+        org.robolectric.shadows.ShadowVpnService.setPrepareResult(null)
+        app.vpn.showStateForPreview(VpnUiState())
+        val a = Robolectric.buildActivity(ToggleActivity::class.java).create().get()
+        assertEquals(true, a.isFinishing)
+        assertEquals(true, app.vpn.state.value.phase == Phase.CONNECTING || app.vpn.state.value.error != null)
+        app.vpn.disconnect()
+        settle()
     }
 
     @Test

@@ -23,6 +23,15 @@ class ConfigTweaksTest {
     """.trimIndent()
 
     @Test
+    fun onlyChosenAppsReplaceTheBypassList() {
+        val out = ConfigTweaks.apply(config, emptyList(), setOf("com.a.bank"), "com.akavpn.app", setOf("org.b.browser", "com.akavpn.app", "bad name"))
+        assertTrue(out.contains("IncludedApplications = org.b.browser\n"))
+        assertFalse(out.contains("ExcludedApplications"))
+        // Nothing usable chosen: every app uses the VPN.
+        assertSame(config, ConfigTweaks.apply(config, emptyList(), emptySet(), "com.akavpn.app", setOf("com.akavpn.app")))
+    }
+
+    @Test
     fun noSettingsLeavesConfigUntouched() {
         assertSame(config, ConfigTweaks.apply(config, emptyList(), emptySet()))
     }

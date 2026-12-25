@@ -47,7 +47,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 tools:text="wg-NL-FREE-1" />
 
             <TextView
@@ -57,7 +57,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:maxLines="2"
+                android:maxLines="5"
                 tools:text="185.107.56.1 · IPv6 blocked" />
         </LinearLayout>
 
@@ -71,11 +71,11 @@
             app:tint="@color/text_secondary" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/profileDelete"
+            android:id="@+id/profileMore"
             style="@style/AKAvpn.IconButton"
             android:layout_width="52dp"
             android:layout_height="52dp"
-            app:icon="@drawable/ic_delete"
+            app:icon="@drawable/ic_more_vert"
             app:iconSize="22dp"
             app:iconTint="@color/text_tertiary" />
     </LinearLayout>

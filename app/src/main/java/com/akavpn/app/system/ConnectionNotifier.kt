@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.akavpn.app.AkaVpnApp
 import com.akavpn.app.R
+import com.akavpn.app.config.CountryFlag
 import com.akavpn.app.ui.MainActivity
 import com.akavpn.app.vpn.Phase
 import com.akavpn.app.vpn.VpnUiState
@@ -29,14 +30,17 @@ import kotlinx.coroutines.launch
  */
 class ConnectionNotifier(private val app: AkaVpnApp) {
 
-    private data class Shown(val phase: Phase, val profileId: String?, val reconnecting: Boolean)
+    private data class Shown(val phase: Phase, val profileId: String?, val reconnecting: Boolean, val pausedUntil: Long)
 
     fun start() {
         MainScope().launch {
             app.vpn.state
-                .map { Shown(it.phase, it.profileId, it.reconnecting) }
+                .map { Shown(it.phase, it.profileId, it.reconnecting, it.pausedUntilEpochMillis) }
                 .distinctUntilChanged()
-                .collect { update(app, app.vpn.state.value) }
+                .collect {
+                    update(app, app.vpn.state.value)
+                    VpnWidget.update(app)
+                }
         }
     }
 
@@ -52,20 +56,28 @@ class ConnectionNotifier(private val app: AkaVpnApp) {
         @SuppressLint("MissingPermission") // checked in canPost()
         fun update(app: AkaVpnApp, s: VpnUiState = app.vpn.state.value) {
             val nm = NotificationManagerCompat.from(app)
-            if (!app.settings.showNotification || s.phase == Phase.DISCONNECTED || !canPost(app)) {
+            if (!app.settings.showNotification || (s.phase == Phase.DISCONNECTED && s.pausedUntilEpochMillis == 0L) || !canPost(app)) {
                 nm.cancel(ID)
                 return
             }
-            ensureChannel(app)
-            val profile = s.profileId?.let { app.store.get(it) }?.name ?: app.getString(R.string.app_name)
+            val text = app.localized(app.settings)
+            ensureChannel(text)
+            val paused = s.phase == Phase.DISCONNECTED
+            val profile = if (paused) text.getString(R.string.paused_until, clock(app, s.pausedUntilEpochMillis))
+            else s.profileId?.let { app.store.get(it) }?.let { CountryFlag.label(it.name, it.server) } ?: text.getString(R.string.app_name)
             val title = when {
-                s.phase == Phase.CONNECTED -> app.getString(R.string.notif_protected)
-                s.phase == Phase.DISCONNECTING -> app.getString(R.string.notif_disconnecting)
-                s.reconnecting -> app.getString(R.string.notif_reconnecting)
-                else -> app.getString(R.string.notif_connecting)
+                paused -> text.getString(R.string.paused)
+                s.phase == Phase.CONNECTED -> text.getString(R.string.notif_protected)
+                s.phase == Phase.DISCONNECTING -> text.getString(R.string.notif_disconnecting)
+                s.reconnecting -> text.getString(R.string.notif_reconnecting)
+                else -> text.getString(R.string.notif_connecting)
             }
             val open = PendingIntent.getActivity(
                 app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val resume = PendingIntent.getBroadcast(
+                app, 4, Intent(app, ResumeReceiver::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val disconnect = PendingIntent.getBroadcast(
@@ -86,7 +98,8 @@ class ConnectionNotifier(private val app: AkaVpnApp) {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .addAction(
                     // From the lock screen, Android asks to unlock first (Android 12 and newer).
-                    NotificationCompat.Action.Builder(R.drawable.ic_power, app.getString(R.string.disconnect), disconnect)
+                    if (paused) NotificationCompat.Action.Builder(R.drawable.ic_play, text.getString(R.string.resume_now), resume).build()
+                    else NotificationCompat.Action.Builder(R.drawable.ic_power, text.getString(R.string.disconnect), disconnect)
                         .setAuthenticationRequired(true)
                         .build(),
                 )
@@ -94,9 +107,12 @@ class ConnectionNotifier(private val app: AkaVpnApp) {
             nm.notify(ID, n)
         }
 
+        fun clock(context: Context, millis: Long): String = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(millis))
+
         private fun ensureChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) {
+            // Creating it again only updates its name, after the language was changed.
+            run {
                 nm.createNotificationChannel(
                     NotificationChannel(CHANNEL, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW).apply {
                         description = context.getString(R.string.notif_channel_desc)

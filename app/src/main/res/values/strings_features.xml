@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Connection messages, and the features added in 1.2. -->
+<resources>
+    <!-- Home: status -->
+    <string name="pill_not_protected">Not protected</string>
+    <string name="pill_reconnecting">Reconnecting</string>
+    <string name="pill_starting">Starting</string>
+    <string name="pill_waiting">Waiting for server · %1$ds</string>
+    <string name="pill_protected">Protected</string>
+    <string name="pill_disconnecting">Disconnecting</string>
+    <string name="title_off">Not connected</string>
+    <string name="title_connecting">Connecting…</string>
+    <string name="title_on">You\'re protected</string>
+    <string name="title_disconnecting">Disconnecting…</string>
+    <string name="detail_off">Tap the button to protect this phone. Right now it uses its normal internet connection.</string>
+    <string name="detail_failed">The last try didn\'t work: see why below. This phone uses its normal internet connection.</string>
+    <string name="detail_reconnecting">The server stopped answering (last reply %1$s). Still trying. Your traffic stays inside the VPN and is blocked until it answers.</string>
+    <string name="detail_starting">Starting the VPN. Your phone isn\'t protected yet.</string>
+    <string name="detail_waiting">Waiting for the server to answer. Traffic that uses the VPN is held back meanwhile.</string>
+    <string name="detail_on">All apps and DNS go through the VPN.</string>
+    <string name="detail_on_split">Apps and DNS go through the VPN, except the apps you chose to bypass it.</string>
+    <string name="detail_on_only">Only the apps you chose go through the VPN. All others use your normal connection.</string>
+    <string name="dns_note">DNS: %1$s.</string>
+    <string name="seconds_ago">%1$d s ago</string>
+    <string name="minutes_ago">%1$d min ago</string>
+
+    <!-- Problems while connecting -->
+    <string name="vpn_err_revoked">Android turned the VPN off. This happens if another VPN app starts, or if you disconnected from the phone\'s settings.</string>
+    <string name="vpn_err_bad_profile">This profile couldn\'t be read by WireGuard (%1$s). Delete it and import the file again.</string>
+    <string name="vpn_err_locked_profile">This saved profile couldn\'t be unlocked. This can happen after restoring the phone or changing its security settings. Delete it and import the file again.</string>
+    <string name="vpn_err_start">The VPN couldn\'t start (%1$s). Try again, or restart your phone if it keeps happening.</string>
+    <string name="vpn_err_timeout">The server didn\'t respond within %1$d seconds, so the VPN was turned off.\n\nCommon causes:\n• Your Wi-Fi or mobile network blocks VPNs. Try the other one.\n• The server is busy or offline. Download a configuration for a different server.\n• The configuration was deleted or replaced in your VPN account. Download a new one.</string>
+    <string name="vpn_err_permission">Android hasn\'t given this app permission to create a VPN. Tap Connect again and choose OK. If another VPN app is set to “Always-on”, turn that off first in Settings › Network › VPN.</string>
+    <string name="vpn_err_dns">Couldn\'t find the VPN server\'s address. Check that you\'re online (Wi-Fi or mobile data), then try again.</string>
+    <string name="vpn_err_refused">Android refused to start the VPN. If another VPN app is connected or set to “Always-on”, turn it off and try again.</string>
+    <string name="vpn_err_activation">WireGuard couldn\'t start with this profile. Delete it and import a freshly downloaded file.</string>
+    <string name="perm_title">VPN permission not given</string>
+    <string name="perm_body">Android asks once for permission before any app can create a VPN. Tap Connect again and choose OK.\n\nIf the permission window didn\'t appear, another VPN app may be set to “Always-on”. Turn that off in Settings › Network &amp; internet › VPN.</string>
+
+    <!-- Importing and managing profiles -->
+    <string name="delete_profile_title">Delete “%1$s”?</string>
+    <string name="delete_profile_body">This removes the profile and its saved keys from this phone. If it\'s connected, the VPN will disconnect first.\n\nYour VPN account isn\'t changed. You can also delete the configuration in your account if you no longer need it.</string>
+    <string name="import_open_title">Couldn\'t open the file</string>
+    <string name="import_open_body">Android couldn\'t open that file. Try downloading it again.</string>
+    <string name="import_long_title">This text is too long</string>
+    <string name="import_long_body">A WireGuard profile is a short piece of text (usually under 1 KB). Copy only the configuration.</string>
+    <string name="import_failed_title">Couldn\'t import the profile</string>
+    <string name="import_failed_body">It couldn\'t be read or saved (%1$s). Try again with a freshly downloaded file.</string>
+    <string name="import_rejected">Couldn\'t import: %1$s</string>
+    <string name="import_notes">Good to know:</string>
+    <string name="import_done_title">Profile imported</string>
+    <string name="import_done_file">“%1$s” is saved and encrypted on this phone. For safety, delete the downloaded .conf file (or the copied text) now.</string>
+    <string name="import_done_clipboard">“%1$s” is saved and encrypted on this phone. The copied text was removed from the clipboard, because it contains your private key.</string>
+    <string name="import_done_qr">“%1$s” is saved and encrypted on this phone. Don\'t show the QR code to anyone: it contains your private key.</string>
+    <string name="qr_scan">Scan QR code</string>
+    <string name="qr_no_camera">AKAvpn can\'t use the camera. Allow Camera for AKAvpn in your phone\'s app settings, or import the .conf file instead.</string>
+    <string name="qr_prompt">Point the camera at the WireGuard QR code</string>
+    <string name="scanned_profile_name">Scanned profile</string>
+    <string name="profile_options">Rename or delete %1$s</string>
+    <string name="rename">Rename</string>
+    <string name="rename_label">Server name</string>
+    <string name="rename_hint">Put a country code in capitals in the name to show its flag, for example “NL Home”.</string>
+
+    <!-- Speed test -->
+    <string name="ping_test">Test server speed</string>
+    <string name="ping_testing">Testing…</string>
+    <string name="ping_ms">Answers in %1$d ms</string>
+    <string name="ping_none">Doesn\'t answer the test (it may still work)</string>
+    <string name="ping_disconnect_first">Disconnect the VPN first. While connected, the test would go through the VPN and the times would be wrong.</string>
+    <string name="ping_all_silent">No server answered. Check that you\'re online. Some servers never answer this test but still work as a VPN.</string>
+    <string name="ping_fastest_title">Fastest server found</string>
+    <string name="ping_fastest_body">%1$s answers quickest, in %2$d ms. Use it?</string>
+    <string name="ping_use">Use it</string>
+
+    <!-- Pause -->
+    <string name="pause_vpn">Pause</string>
+    <string name="pause_stop">Stay disconnected</string>
+    <string name="resume_now">Resume now</string>
+    <string name="pause_title">Pause the VPN? This phone is not protected meanwhile.</string>
+    <string name="pause_title_lockdown">Pause the VPN? The kill switch is on, so there is no internet meanwhile.</string>
+    <string name="pause_minutes">For %1$d minutes</string>
+    <string name="paused">Paused</string>
+    <string name="paused_detail">This phone is not protected. The VPN connects again in %1$s.</string>
+    <string name="paused_until">Not protected. Connects again at about %1$s</string>
+
+    <!-- Kill switch status -->
+    <string name="killswitch_on">On: no internet without the VPN</string>
+    <string name="killswitch_partly">Always-on, but internet isn\'t blocked without the VPN</string>
+    <string name="killswitch_off">Off. Tap to turn it on</string>
+
+    <!-- Split tunneling: only chosen apps -->
+    <string name="split_mode_bypass">Skip the VPN</string>
+    <string name="split_mode_only">Only these use it</string>
+    <string name="split_only_intro">Only the chosen apps use the VPN. All other apps connect directly and are not protected. While no app is chosen, every app uses the VPN.</string>
+    <plurals name="split_only_count">
+        <item quantity="one">Only %d app uses the VPN</item>
+        <item quantity="other">Only %d apps use the VPN</item>
+    </plurals>
+
+    <!-- Speed and data usage -->
+    <string name="speed_value">%1$s/s</string>
+    <string name="legend_received">Received %1$s</string>
+    <string name="legend_sent">Sent %1$s</string>
+    <string name="speed_graph_desc">Graph of the speed over the last minute</string>
+    <string name="usage_title">Data usage</string>
+    <string name="set_usage_sub">How much data went through the VPN each day.</string>
+    <string name="usage_7">7 days</string>
+    <string name="usage_30">30 days</string>
+    <string name="usage_total">Through the VPN in the last %1$d days</string>
+    <string name="usage_picked">%1$s: %2$s</string>
+    <string name="usage_values">Received %1$s · Sent %2$s</string>
+    <string name="usage_chart_desc">Chart of data per day. The same numbers are listed below.</string>
+    <string name="usage_empty">Nothing yet. Connect the VPN and use the internet to see data here.</string>
+    <string name="usage_note">Only amounts are counted, never what you visit. Kept on this phone for 60 days.</string>
+    <string name="usage_clear">Clear</string>
+    <string name="usage_clear_title">Clear data usage?</string>
+    <string name="usage_clear_body">This erases the daily amounts from this phone.</string>
+
+    <!-- Settings -->
+    <string name="set_language">Language</string>
+    <string name="language_system">Same as phone</string>
+    <string name="set_wifi_auto">Connect on unknown Wi-Fi</string>
+    <string name="set_wifi_auto_sub">Connect by itself when this phone joins a Wi-Fi network you don\'t trust.</string>
+    <string name="trusted_title">Trusted Wi-Fi networks</string>
+    <string name="trusted_none">None. AKAvpn connects on every Wi-Fi.</string>
+    <string name="trusted_why">AKAvpn needs to know the name of the Wi-Fi you are using. Android only tells it to apps with location permission. AKAvpn does not read or store your location.</string>
+    <string name="trusted_background">To recognise trusted networks while AKAvpn is closed, choose “Allow all the time” on the next screen. Otherwise AKAvpn also connects on trusted Wi-Fi.</string>
+    <string name="trusted_denied">Without this permission AKAvpn connects on every Wi-Fi.</string>
+    <string name="trusted_no_wifi">Connect to the Wi-Fi you trust, make sure Location is switched on, then open this again.</string>
+    <string name="trusted_current">%1$s (connected now)</string>
+    <string name="continue_button">Continue</string>
+    <string name="set_widget">Home screen widget</string>
+    <string name="widget_desc">See the VPN status and connect with one tap</string>
+    <string name="widget_manual">Hold an empty place on your home screen, choose Widgets, then drag AKAvpn to the screen.</string>
+    <string name="set_app_lock">App lock</string>
+    <string name="set_app_lock_sub">Ask for your fingerprint, face or phone PIN to open AKAvpn. Also hides it in recent apps and blocks screenshots.</string>
+    <string name="lock_title">AKAvpn is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt">Unlock AKAvpn</string>
+    <string name="lock_unavailable">Set a PIN, pattern, password or fingerprint in your phone\'s settings first.</string>
+</resources>

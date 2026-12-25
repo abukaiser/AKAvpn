@@ -13,9 +13,11 @@ object ConfigTweaks {
      * @param dnsServers replaces the profile's DNS servers when not empty. AllowedIPs stays
      *   0.0.0.0/0, ::/0, so the lookups still travel inside the tunnel and can't leak.
      * @param excludedApps package names that bypass the VPN. Invalid names are ignored.
+     * @param onlyApps when not empty, only these apps use the VPN and [excludedApps] doesn't apply.
      */
-    fun apply(config: String, dnsServers: List<String>, excludedApps: Set<String>, ownPackage: String? = null): String {
-        val apps = excludedApps.filter { PACKAGE.matches(it) && it != ownPackage }.sorted()
+    fun apply(config: String, dnsServers: List<String>, excludedApps: Set<String>, ownPackage: String? = null, onlyApps: Set<String> = emptySet()): String {
+        val only = onlyApps.filter { PACKAGE.matches(it) && it != ownPackage }.sorted()
+        val apps = only.ifEmpty { excludedApps }.filter { PACKAGE.matches(it) && it != ownPackage }.sorted()
         if (dnsServers.isEmpty() && apps.isEmpty()) return config
 
         val out = mutableListOf<String>()
@@ -42,7 +44,7 @@ object ConfigTweaks {
             }
         }
         if (apps.isNotEmpty() && lastInterfaceLine >= 0) {
-            out.add(lastInterfaceLine + 1, "ExcludedApplications = " + apps.joinToString(", "))
+            out.add(lastInterfaceLine + 1, (if (only.isEmpty()) "ExcludedApplications = " else "IncludedApplications = ") + apps.joinToString(", "))
         }
         return out.joinToString("\n")
     }

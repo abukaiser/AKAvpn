@@ -42,6 +42,8 @@ class VpnControllerTest {
         Endpoint = 192.0.2.1:51820
     """.trimIndent()
 
+    private class FakeStats(val rx: Long, val tx: Long)
+
     private class FakeBackend(val onUp: (Int) -> Unit = {}) : Backend {
         val ups: MutableList<Config> = Collections.synchronizedList(mutableListOf())
         @Volatile var attempts = 0
@@ -49,10 +51,22 @@ class VpnControllerTest {
 
         override fun getRunningTunnelNames(): Set<String> = setOfNotNull(running?.name)
         override fun getState(tunnel: Tunnel) = if (running === tunnel) Tunnel.State.UP else Tunnel.State.DOWN
-        override fun getStatistics(tunnel: Tunnel): Statistics = throw IllegalStateException("no reply yet")
+        /** What the server's reply looks like; null: no reply yet. */
+        @Volatile var stats: FakeStats? = null
+        @Volatile var alwaysOn = false
+        @Volatile var lockdown = false
+
+        override fun getStatistics(tunnel: Tunnel): Statistics {
+            val s = stats ?: throw IllegalStateException("no reply yet")
+            // Statistics can only be filled by the library itself.
+            val result = Statistics::class.java.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+            Statistics::class.java.declaredMethods.first { it.name == "add" }.apply { isAccessible = true }
+                .invoke(result, ups.last().peers.single().publicKey, s.rx, s.tx, System.currentTimeMillis())
+            return result
+        }
         override fun getVersion() = "fake"
-        override fun isAlwaysOn() = false
-        override fun isLockdownEnabled() = false
+        override fun isAlwaysOn() = alwaysOn
+        override fun isLockdownEnabled() = lockdown
         override fun setState(tunnel: Tunnel, state: Tunnel.State, config: Config?): Tunnel.State {
             if (state == Tunnel.State.UP) {
                 onUp(++attempts)
@@ -97,6 +111,80 @@ class VpnControllerTest {
         assertEquals(setOf("com.example.bank"), b.ups[0].`interface`.excludedApplications)
         vpn.disconnect()
         waitFor("off") { vpn.state.value.phase == Phase.DISCONNECTED }
+    }
+
+    @Test
+    fun onlyChosenAppsUseTheVpn() {
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply {
+            packageName = "com.example.browser"
+            applicationInfo = ApplicationInfo().apply { packageName = "com.example.browser" }
+        })
+        app.settings.splitMode = com.akavpn.app.data.SplitMode.ONLY
+        app.settings.onlyApps = setOf("com.example.browser", "com.example.uninstalled")
+        app.settings.excludedApps = setOf("com.example.browser")
+        val b = FakeBackend()
+        val vpn = controller(b)
+        vpn.connect("a")
+        waitFor("tunnel") { b.ups.size == 1 }
+        assertEquals(setOf("com.example.browser"), b.ups[0].`interface`.includedApplications)
+        assertEquals(emptySet<String>(), b.ups[0].`interface`.excludedApplications)
+        vpn.disconnect()
+        waitFor("off") { vpn.state.value.phase == Phase.DISCONNECTED }
+    }
+
+    @Test
+    fun countsDataAndShowsTheKillSwitch() {
+        app.getSharedPreferences("usage", Context.MODE_PRIVATE).edit().clear().commit()
+        val b = FakeBackend().apply { stats = FakeStats(1_000, 200); alwaysOn = true }
+        val vpn = controller(b)
+        vpn.connect("a")
+        waitFor("connected") { vpn.state.value.phase == Phase.CONNECTED }
+        assertEquals(KillSwitch.ALWAYS_ON_ONLY, vpn.state.value.killSwitch)
+        b.stats = FakeStats(5_000, 300)
+        b.lockdown = true
+        waitFor("second reading") { vpn.state.value.rxBytes == 5_000L }
+        waitFor("kill switch") { vpn.state.value.killSwitch == KillSwitch.ON }
+        assertTrue(vpn.speeds.value.size >= 2)
+        vpn.disconnect()
+        waitFor("off") { vpn.state.value == VpnUiState() }
+        // Totals, not the sum of every reading.
+        val today = com.akavpn.app.data.UsageStore(app).last(1).single()
+        assertEquals(5_000L, today.rx)
+        assertEquals(300L, today.tx)
+    }
+
+    @Test
+    fun pauseTurnsTheVpnOffAndResumeTurnsItOnAgain() {
+        app.getSharedPreferences("profiles", Context.MODE_PRIVATE).edit().putString("selected", "a")
+            .putString("list", """[{"id":"a","name":"a","server":"192.0.2.1","ipv6":false,"importedAt":1}]""").commit()
+        org.robolectric.shadows.ShadowVpnService.setPrepareResult(null) // Permission already given.
+        val alarms = shadowOf(app.getSystemService(android.app.AlarmManager::class.java))
+        val b = FakeBackend()
+        val vpn = controller(b)
+        assertEquals(false, vpn.resume())
+        vpn.connect("a")
+        waitFor("tunnel") { b.ups.size == 1 }
+        vpn.pause(5)
+        waitFor("paused") { vpn.state.value.phase == Phase.DISCONNECTED && vpn.state.value.pausedUntilEpochMillis > 0 }
+        assertNull(b.running)
+        assertEquals(1, alarms.scheduledAlarms.size)
+        // The app was closed meanwhile: still known to be paused.
+        assertTrue(controller(b).state.value.pausedUntilEpochMillis > 0)
+        vpn.resumeIfDue()
+        assertEquals("not due yet", 1, b.ups.size)
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+        assertEquals(true, vpn.resume())
+        waitFor("tunnel again") { b.ups.size == 2 }
+        assertEquals(0L, app.settings.pausedUntil)
+        assertEquals(0, alarms.scheduledAlarms.size)
+
+        // "Stay disconnected" ends the pause for good.
+        vpn.pause(5)
+        waitFor("paused again") { vpn.state.value.phase == Phase.DISCONNECTED }
+        vpn.disconnect()
+        waitFor("off") { vpn.state.value == VpnUiState() }
+        assertEquals(false, vpn.resume())
+        assertEquals(0, alarms.scheduledAlarms.size)
     }
 
     @Test

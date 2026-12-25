@@ -9,6 +9,7 @@ import androidx.core.net.toUri
 import com.akavpn.app.AkaVpnApp
 import com.akavpn.app.R
 import com.akavpn.app.data.DnsChoice
+import com.akavpn.app.data.SplitMode
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** Dialogs and links shared by the ⋮ menu, Home and Settings. */
@@ -48,6 +49,14 @@ object Dialogs {
             DnsChoice.ADGUARD -> R.string.dns_adguard_long
         },
     )
+
+    fun splitSummary(activity: Activity): String {
+        val s = (activity.application as AkaVpnApp).settings
+        val only = s.splitMode == SplitMode.ONLY
+        val n = if (only) s.onlyApps.size else s.excludedApps.size
+        return if (n == 0) activity.getString(R.string.split_none)
+        else activity.resources.getQuantityString(if (only) R.plurals.split_only_count else R.plurals.split_count, n, n)
+    }
 
     /** Single-choice DNS picker. Reconnects when a session is active so the change applies now. */
     fun dns(activity: Activity, onChanged: () -> Unit) {

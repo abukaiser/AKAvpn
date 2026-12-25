@@ -13,13 +13,14 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,14 +41,21 @@ import com.akavpn.app.config.ImportResult
 import com.akavpn.app.config.ProfileValidator
 import com.akavpn.app.data.DnsChoice
 import com.akavpn.app.data.Profile
+import com.akavpn.app.data.SplitMode
 import com.akavpn.app.data.ThemeMode
+import com.akavpn.app.system.Ping
+import com.akavpn.app.system.VpnWidget
 import com.akavpn.app.update.UpdateState
+import com.akavpn.app.vpn.KillSwitch
 import com.akavpn.app.vpn.Phase
 import com.akavpn.app.vpn.VpnUiState
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.zxing.client.android.Intents
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -84,6 +92,11 @@ class MainActivity : BaseActivity() {
     private lateinit var ringIcon: ImageView
     private lateinit var timerText: TextView
     private lateinit var connectButton: MaterialButton
+    private lateinit var pauseButton: MaterialButton
+    private lateinit var pingButton: MaterialButton
+    private lateinit var speedGraph: SpeedGraphView
+    private lateinit var speedReceived: TextView
+    private lateinit var speedSent: TextView
     private lateinit var profileName: TextView
     private lateinit var serverChip: TextView
     private lateinit var ipv6Chip: TextView
@@ -128,6 +141,13 @@ class MainActivity : BaseActivity() {
         if (uri != null) importFrom(uri)
     }
 
+    private val scanner = registerForActivityResult(ScanContract()) { result ->
+        if (result.originalIntent?.hasExtra(Intents.Scan.MISSING_CAMERA_PERMISSION) == true) {
+            showMessage(getString(R.string.qr_scan), getString(R.string.qr_no_camera))
+        }
+        result.contents?.let { importText(it, getString(R.string.scanned_profile_name), fromClipboard = false) }
+    }
+
     private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val id = pendingConnectId
         pendingConnectId = null
@@ -135,9 +155,8 @@ class MainActivity : BaseActivity() {
             app.vpn.connect(id)
         } else if (result.resultCode != Activity.RESULT_OK) {
             showMessage(
-                "VPN permission not given",
-                "Android asks once for permission before any app can create a VPN. Tap Connect again and choose OK.\n\n" +
-                    "If the permission window didn't appear, another VPN app may be set to “Always-on”. Turn that off in Settings › Network & internet › VPN.",
+                getString(R.string.perm_title),
+                getString(R.string.perm_body),
             )
         }
     }
@@ -165,6 +184,11 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.chooseServerButton).setOnClickListener { bottomNav.selectedItemId = R.id.nav_profiles }
         findViewById<View>(R.id.helpButton).setOnClickListener { bottomNav.selectedItemId = R.id.nav_help }
         findViewById<View>(R.id.moreButton).setOnClickListener { openOverflow() }
+        findViewById<View>(R.id.qrFirstButton).setOnClickListener { scanQr() }
+        findViewById<View>(R.id.qrMoreButton).setOnClickListener { scanQr() }
+        findViewById<View>(R.id.usageButton).setOnClickListener { startActivity(Intent(this, UsageActivity::class.java)) }
+        pingButton.setOnClickListener { testServers() }
+        pauseButton.setOnClickListener { onPauseButton() }
         connectButton.setOnClickListener { onConnectButton(it) }
         powerButton.setOnClickListener { onConnectButton(it) }
 
@@ -193,6 +217,7 @@ class MainActivity : BaseActivity() {
                 launch {
                     while (true) {
                         delay(1_000)
+                        app.vpn.resumeIfDue()
                         render(app.vpn.state.value)
                     }
                 }
@@ -264,6 +289,11 @@ class MainActivity : BaseActivity() {
         ringIcon = findViewById(R.id.ringIcon)
         timerText = findViewById(R.id.timerText)
         connectButton = findViewById(R.id.connectButton)
+        pauseButton = findViewById(R.id.pauseButton)
+        pingButton = findViewById(R.id.pingButton)
+        speedGraph = findViewById(R.id.speedGraph)
+        speedReceived = findViewById(R.id.speedReceived)
+        speedSent = findViewById(R.id.speedSent)
         profileName = findViewById(R.id.profileName)
         serverChip = findViewById(R.id.serverChip)
         ipv6Chip = findViewById(R.id.ipv6Chip)
@@ -277,7 +307,6 @@ class MainActivity : BaseActivity() {
         rowDns = Row(findViewById(R.id.rowDns), R.drawable.ic_dns, getString(R.string.row_dns)) {
             Dialogs.dns(this) { renderProtection() }
         }
-        rowKillSwitch.value.setText(R.string.row_killswitch_value)
 
         profileList = findViewById(R.id.profileList)
     }
@@ -344,11 +373,13 @@ class MainActivity : BaseActivity() {
             listOf(
                 OverflowMenu.Entry(R.drawable.ic_file_add, R.string.menu_import_file) { openPicker() },
                 OverflowMenu.Entry(R.drawable.ic_clipboard, R.string.menu_paste) { importFromClipboard() },
+                OverflowMenu.Entry(R.drawable.ic_qr, R.string.qr_scan) { scanQr() },
             ),
             listOf(
                 OverflowMenu.Entry(R.drawable.ic_split, R.string.menu_split) { openSplitTunnel() },
                 OverflowMenu.Entry(R.drawable.ic_shield_check, R.string.menu_killswitch) { Dialogs.killSwitch(this) },
                 OverflowMenu.Entry(R.drawable.ic_dns, R.string.menu_dns) { Dialogs.dns(this) { renderProtection() } },
+                OverflowMenu.Entry(R.drawable.ic_chart, R.string.usage_title) { startActivity(Intent(this, UsageActivity::class.java)) },
                 OverflowMenu.Entry(R.drawable.ic_globe, R.string.menu_leak) { Dialogs.openUrl(this, LEAK_TEST_URL) },
             ),
             listOf(
@@ -369,7 +400,9 @@ class MainActivity : BaseActivity() {
             profiles = withContext(Dispatchers.IO) { app.store.list() }
             val selected = withContext(Dispatchers.IO) { app.store.selectedId }
             val empty = profiles.isEmpty()
+            VpnWidget.update(app)
             welcomeCard.isVisible = empty
+            pingButton.isVisible = !empty
             heroCard.isVisible = !empty
             profileCard.isVisible = !empty
             protectionCard.isVisible = !empty
@@ -380,11 +413,12 @@ class MainActivity : BaseActivity() {
                 val row = LayoutInflater.from(this@MainActivity).inflate(R.layout.item_profile, profileList, false) as MaterialCardView
                 val isSelected = p.id == selected
                 row.findViewById<TextView>(R.id.profileName).text = p.name
+                FlagDrawable.show(row.findViewById(R.id.profileFlag), p)
                 row.findViewById<TextView>(R.id.profileServer).text = getString(
                     R.string.profile_subtitle,
                     p.server,
                     getString(if (p.ipv6Supported) R.string.ipv6_carried else R.string.ipv6_blocked),
-                )
+                ) + pingText(p)
                 row.findViewById<ImageView>(R.id.profileCheck).apply {
                     setImageResource(if (isSelected) R.drawable.ic_check_circle else R.drawable.ic_radio_off)
                     imageTintList = ColorStateList.valueOf(if (isSelected) accent else color(R.color.text_secondary))
@@ -393,9 +427,9 @@ class MainActivity : BaseActivity() {
                 row.strokeColor = if (isSelected) accent else color(R.color.surface_chip_stroke)
                 row.contentDescription = "${p.name}, ${p.server}, " + getString(if (isSelected) R.string.selected_desc else R.string.not_selected_desc)
                 row.setOnClickListener { selectProfile(p) }
-                row.findViewById<MaterialButton>(R.id.profileDelete).apply {
-                    contentDescription = getString(R.string.delete_icon_desc, p.name)
-                    setOnClickListener { confirmDelete(p) }
+                row.findViewById<MaterialButton>(R.id.profileMore).apply {
+                    contentDescription = getString(R.string.profile_options, p.name)
+                    setOnClickListener { showProfileMenu(it, p) }
                 }
                 profileList.addView(row)
             }
@@ -419,7 +453,8 @@ class MainActivity : BaseActivity() {
         pendingAutoConnect = false
         val p = selectedProfile() ?: return
         // Only when Android already granted VPN permission; never pop a dialog by surprise.
-        if (app.vpn.state.value.phase == Phase.DISCONNECTED && VpnService.prepare(this) == null) app.vpn.connect(p.id)
+        val s = app.vpn.state.value
+        if (s.phase == Phase.DISCONNECTED && s.pausedUntilEpochMillis == 0L && VpnService.prepare(this) == null) app.vpn.connect(p.id)
     }
 
     private fun selectedProfile(): Profile? {
@@ -435,13 +470,100 @@ class MainActivity : BaseActivity() {
         reloadProfiles()
     }
 
+    private fun showProfileMenu(anchor: View, p: Profile) {
+        PopupMenu(this, anchor).apply {
+            menu.add(R.string.rename).setOnMenuItemClickListener { rename(p); true }
+            menu.add(R.string.delete).setOnMenuItemClickListener { confirmDelete(p); true }
+            show()
+        }
+    }
+
+    private fun rename(p: Profile) {
+        val view = layoutInflater.inflate(R.layout.dialog_rename, null)
+        val field = view.findViewById<EditText>(R.id.renameField)
+        field.setText(p.name)
+        field.setSelection(field.length())
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.rename)
+            .setMessage(R.string.rename_hint)
+            .setView(view)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val name = field.text.toString().trim()
+                if (name.isEmpty() || name == p.name) return@setPositiveButton
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) { app.store.rename(p.id, name) }
+                    reloadProfiles()
+                }
+            }
+            .show()
+    }
+
+    // ------------------------------------------------------------------ speed test
+
+    /** Last results by server address; null = no answer. Kept while the app runs. */
+    private fun pingText(p: Profile): String {
+        if (p.server !in pings) return ""
+        return "\n" + (pings[p.server]?.let { getString(R.string.ping_ms, it) } ?: getString(R.string.ping_none))
+    }
+
+    private fun testServers() {
+        if (app.vpn.state.value.phase != Phase.DISCONNECTED) {
+            showMessage(getString(R.string.ping_test), getString(R.string.ping_disconnect_first))
+            return
+        }
+        pingButton.isEnabled = false
+        pingButton.setText(R.string.ping_testing)
+        lifecycleScope.launch {
+            try {
+                val results = Ping.all(profiles.map { it.server })
+                // Connected meanwhile: these times went through the VPN and mean nothing.
+                if (app.vpn.state.value.phase != Phase.DISCONNECTED) return@launch
+                pings.putAll(results)
+                reloadProfiles()
+                offerFastest()
+            } finally {
+                pingButton.isEnabled = true
+                pingButton.setText(R.string.ping_test)
+            }
+        }
+    }
+
+    private fun offerFastest() {
+        val best = profiles.filter { pings[it.server] != null }.minByOrNull { pings[it.server]!! }
+        when {
+            best == null -> showMessage(getString(R.string.ping_test), getString(R.string.ping_all_silent))
+            profiles.size > 1 && best.id != app.store.selectedId -> MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.ping_fastest_title)
+                .setMessage(getString(R.string.ping_fastest_body, best.name, pings[best.server]))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.ping_use) { _, _ -> selectProfile(best) }
+                .show()
+        }
+    }
+
+    // ------------------------------------------------------------------ pause
+
+    private fun onPauseButton() {
+        if (app.vpn.state.value.phase != Phase.CONNECTED) {
+            app.vpn.disconnect() // Paused: stay off.
+            return
+        }
+        val choices = listOf(5, 15, 60)
+        val lockdown = app.vpn.state.value.killSwitch == KillSwitch.ON
+        MaterialAlertDialogBuilder(this)
+            .setTitle(if (lockdown) R.string.pause_title_lockdown else R.string.pause_title)
+            .setItems(choices.map { getString(R.string.pause_minutes, it) }.toTypedArray()) { _, i ->
+                if (app.vpn.state.value.phase == Phase.CONNECTED) app.vpn.pause(choices[i])
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun confirmDelete(p: Profile) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Delete “${p.name}”?")
-            .setMessage(
-                "This removes the profile and its saved keys from this phone. If it's connected, the VPN will disconnect first.\n\n" +
-                    "Your VPN account isn't changed. You can also delete the configuration in your account if you no longer need it.",
-            )
+            .setTitle(getString(R.string.delete_profile_title, p.name))
+            .setMessage(R.string.delete_profile_body)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
                 app.vpn.onProfileDeleted(p.id)
@@ -455,6 +577,18 @@ class MainActivity : BaseActivity() {
 
     // ------------------------------------------------------------------ import
 
+    private fun scanQr() {
+        app.vpn.clearError()
+        scanner.launch(
+            ScanOptions()
+                .setCaptureActivity(QrScanActivity::class.java)
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt(getString(R.string.qr_prompt))
+                .setBeepEnabled(false)
+                .setOrientationLocked(false),
+        )
+    }
+
     private fun openPicker() {
         app.vpn.clearError()
         // .conf files have no standard file type, so allow any file and validate it ourselves.
@@ -462,13 +596,13 @@ class MainActivity : BaseActivity() {
     }
 
     private sealed interface ImportOutcome {
-        data class Saved(val profile: Profile, val notes: List<String>, val clipboardCleared: Boolean = false) : ImportOutcome
+        data class Saved(val profile: Profile, val notes: List<String>, @StringRes val message: Int = R.string.import_done_file) : ImportOutcome
         data class Rejected(val title: String, val detail: String) : ImportOutcome
     }
 
     private fun importFrom(uri: Uri) = runImport {
         val bytes = readLimited(uri)
-            ?: return@runImport ImportOutcome.Rejected("Couldn't open the file", "Android couldn't open that file. Try downloading it again.")
+            ?: return@runImport ImportOutcome.Rejected(getString(R.string.import_open_title), getString(R.string.import_open_body))
         when (val result = ProfileValidator.validate(bytes)) {
             is ImportResult.Invalid -> ImportOutcome.Rejected(result.problem.title, result.problem.detail)
             is ImportResult.Valid -> ImportOutcome.Saved(app.store.add(displayName(uri), result), result.notes)
@@ -484,15 +618,19 @@ class MainActivity : BaseActivity() {
             showMessage(getString(R.string.paste_empty_title), getString(R.string.paste_empty_body))
             return
         }
+        importText(text, getString(R.string.pasted_profile_name), fromClipboard = true)
+    }
+
+    private fun importText(text: String, name: String, fromClipboard: Boolean) {
         runImport {
             if (text.length > ProfileValidator.MAX_FILE_BYTES) {
-                return@runImport ImportOutcome.Rejected("This text is too long", "A WireGuard profile is a short piece of text (usually under 1 KB). Copy only the configuration.")
+                return@runImport ImportOutcome.Rejected(getString(R.string.import_long_title), getString(R.string.import_long_body))
             }
             when (val result = ProfileValidator.validate(text)) {
                 is ImportResult.Invalid -> ImportOutcome.Rejected(result.problem.title, result.problem.detail)
                 is ImportResult.Valid -> {
-                    val saved = app.store.add(getString(R.string.pasted_profile_name), result)
-                    ImportOutcome.Saved(saved, result.notes, clipboardCleared = clearClipboard())
+                    val saved = app.store.add(name, result)
+                    ImportOutcome.Saved(saved, result.notes, if (fromClipboard) (if (clearClipboard()) R.string.import_done_clipboard else R.string.import_done_file) else R.string.import_done_qr)
                 }
             }
         }
@@ -511,20 +649,18 @@ class MainActivity : BaseActivity() {
                     work()
                 } catch (e: Exception) {
                     ImportOutcome.Rejected(
-                        "Couldn't import the profile",
-                        "It couldn't be read or saved (${e.message ?: e.javaClass.simpleName}). Try again with a freshly downloaded file.",
+                        getString(R.string.import_failed_title),
+                        getString(R.string.import_failed_body, e.message ?: e.javaClass.simpleName),
                     )
                 }
             }
             when (outcome) {
-                is ImportOutcome.Rejected -> showMessage("Couldn't import: ${outcome.title}", outcome.detail)
+                is ImportOutcome.Rejected -> showMessage(getString(R.string.import_rejected, outcome.title), outcome.detail)
                 is ImportOutcome.Saved -> {
-                    val notes = if (outcome.notes.isEmpty()) "" else "\n\nGood to know:\n• " + outcome.notes.joinToString("\n• ")
+                    val notes = if (outcome.notes.isEmpty()) "" else "\n\n" + getString(R.string.import_notes) + "\n• " + outcome.notes.joinToString("\n• ")
                     showMessage(
-                        "Profile imported",
-                        "“${outcome.profile.name}” is saved and encrypted on this phone. " +
-                            (if (outcome.clipboardCleared) "The copied text was removed from the clipboard, because it contains your private key."
-                            else "For safety, delete the downloaded .conf file (or the copied text) now.") + notes,
+                        getString(R.string.import_done_title),
+                        getString(outcome.message, outcome.profile.name) + notes,
                     )
                     bottomNav.selectedItemId = R.id.nav_home
                 }
@@ -597,10 +733,17 @@ class MainActivity : BaseActivity() {
     )
 
     private fun renderProtection() {
-        val excluded = settings.excludedApps.size
-        rowSplit.value.text = if (excluded == 0) getString(R.string.split_none)
-        else resources.getQuantityString(R.plurals.split_count, excluded, excluded)
+        rowSplit.value.text = Dialogs.splitSummary(this)
         rowDns.value.text = Dialogs.dnsLabel(this, settings.dns)
+        // Android only tells while the VPN runs; otherwise say what it is for.
+        rowKillSwitch.value.setText(
+            when (app.vpn.state.value.killSwitch) {
+                KillSwitch.ON -> R.string.killswitch_on
+                KillSwitch.ALWAYS_ON_ONLY -> R.string.killswitch_partly
+                KillSwitch.OFF -> R.string.killswitch_off
+                KillSwitch.UNKNOWN -> R.string.row_killswitch_value
+            },
+        )
     }
 
     private fun render(s: VpnUiState) {
@@ -612,6 +755,7 @@ class MainActivity : BaseActivity() {
         val shown = profiles.firstOrNull { it.id == s.profileId && s.phase != Phase.DISCONNECTED } ?: selectedProfile()
         if (shown != null) {
             profileName.text = shown.name
+            FlagDrawable.show(findViewById(R.id.currentFlag), shown)
             serverChip.text = shown.server
             ipv6Chip.setText(if (shown.ipv6Supported) R.string.ipv6_carried else R.string.ipv6_blocked)
             ipv6Chip.setCompoundDrawablesRelativeWithIntrinsicBounds(
@@ -620,44 +764,54 @@ class MainActivity : BaseActivity() {
         }
 
         val now = System.currentTimeMillis()
-        val lastReply = if (s.lastHandshakeEpochMillis > 0) {
-            DateUtils.getRelativeTimeSpanString(s.lastHandshakeEpochMillis, now, DateUtils.SECOND_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
-        } else {
-            "—"
+        val seconds = ((now - s.lastHandshakeEpochMillis) / 1000).coerceAtLeast(0).toInt()
+        val lastReply = when {
+            s.lastHandshakeEpochMillis <= 0 -> "—"
+            seconds < 60 -> getString(R.string.seconds_ago, seconds)
+            else -> getString(R.string.minutes_ago, seconds / 60)
         }
 
-        val dnsNote = if (settings.dns == DnsChoice.PROFILE) "" else " DNS: ${Dialogs.dnsLabel(this, settings.dns).substringBefore(" ·")}."
+        val dnsNote = if (settings.dns == DnsChoice.PROFILE) "" else " " + getString(R.string.dns_note, "${Dialogs.dnsLabel(this, settings.dns).substringBefore(" ·")}")
         val look = when (s.phase) {
-            Phase.DISCONNECTED -> Look(
-                R.color.status_off, "Not protected", "Not connected",
-                if (s.error != null) "The last try didn't work: see why below. This phone uses its normal internet connection."
-                else "Tap the button to protect this phone. Right now it uses its normal internet connection.", R.drawable.ic_power,
-            )
-            Phase.CONNECTING -> if (s.reconnecting) {
+            Phase.DISCONNECTED -> if (s.pausedUntilEpochMillis > 0) {
                 Look(
-                    R.color.status_wait, "Reconnecting", "Connecting…",
-                    "The server stopped answering (last reply $lastReply). Still trying. Your traffic stays inside the VPN and is blocked until it answers.",
-                    R.drawable.ic_shield,
-                )
-            } else if (s.starting) {
-                Look(
-                    R.color.status_wait, "Starting", "Connecting…",
-                    "Starting the VPN. Your phone isn't protected yet.",
-                    R.drawable.ic_shield,
+                    R.color.status_wait, getString(R.string.pill_not_protected), getString(R.string.paused),
+                    getString(R.string.paused_detail, formatDuration(s.pausedUntilEpochMillis - now)), R.drawable.ic_pause,
                 )
             } else {
                 Look(
-                    R.color.status_wait, "Waiting for server · ${s.waitingSeconds}s", "Connecting…",
-                    "Waiting for the server to answer. Nothing leaves your phone outside the VPN meanwhile.",
-                    R.drawable.ic_shield,
+                    R.color.status_off, getString(R.string.pill_not_protected), getString(R.string.title_off),
+                    getString(if (s.error != null) R.string.detail_failed else R.string.detail_off), R.drawable.ic_power,
+                )
+            }
+            Phase.CONNECTING -> if (s.reconnecting) {
+                Look(
+                    R.color.status_wait, getString(R.string.pill_reconnecting), getString(R.string.title_connecting),
+                    getString(R.string.detail_reconnecting, lastReply), R.drawable.ic_shield,
+                )
+            } else if (s.starting) {
+                Look(
+                    R.color.status_wait, getString(R.string.pill_starting), getString(R.string.title_connecting),
+                    getString(R.string.detail_starting), R.drawable.ic_shield,
+                )
+            } else {
+                Look(
+                    R.color.status_wait, getString(R.string.pill_waiting, s.waitingSeconds), getString(R.string.title_connecting),
+                    getString(R.string.detail_waiting), R.drawable.ic_shield,
                 )
             }
             Phase.CONNECTED -> Look(
-                R.color.status_on, "Protected", "You're protected",
-                (if (settings.excludedApps.isEmpty()) "All apps and DNS go through the VPN." else "Apps and DNS go through the VPN, except the apps you chose to bypass it.") + dnsNote,
+                R.color.status_on, getString(R.string.pill_protected), getString(R.string.title_on),
+                getString(
+                    when {
+                        !settings.splitActive -> R.string.detail_on
+                        settings.splitMode == SplitMode.ONLY -> R.string.detail_on_only
+                        else -> R.string.detail_on_split
+                    },
+                ) + dnsNote,
                 R.drawable.ic_shield_check,
             )
-            Phase.DISCONNECTING -> Look(R.color.status_off, "Disconnecting", "Disconnecting…", "", R.drawable.ic_shield)
+            Phase.DISCONNECTING -> Look(R.color.status_off, getString(R.string.pill_disconnecting), getString(R.string.title_disconnecting), "", R.drawable.ic_shield)
         }
 
         val c = color(look.color)
@@ -681,7 +835,7 @@ class MainActivity : BaseActivity() {
 
         // Primary action: accent "Connect"; quiet dark-red "Disconnect"/"Cancel".
         if (s.phase == Phase.DISCONNECTED) {
-            connectButton.setText(R.string.connect)
+            connectButton.setText(if (s.pausedUntilEpochMillis > 0) R.string.resume_now else R.string.connect)
             connectButton.backgroundTintList = ColorStateList.valueOf(themeColor(androidx.appcompat.R.attr.colorPrimary))
             connectButton.setTextColor(themeColor(com.google.android.material.R.attr.colorOnPrimary))
             connectButton.iconTint = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorOnPrimary))
@@ -697,10 +851,21 @@ class MainActivity : BaseActivity() {
             connectButton.isEnabled = s.phase != Phase.DISCONNECTING
         }
 
+        // "Pause" while protected; while paused, a way to stay disconnected.
+        val paused = s.pausedUntilEpochMillis > 0 && s.phase == Phase.DISCONNECTED
+        pauseButton.isVisible = s.phase == Phase.CONNECTED || paused
+        pauseButton.setText(if (paused) R.string.pause_stop else R.string.pause_vpn)
+        pauseButton.setIconResource(if (paused) R.drawable.ic_power else R.drawable.ic_pause)
+
         val showSession = s.phase == Phase.CONNECTED || (s.phase == Phase.CONNECTING && s.reconnecting)
         sessionCard.isVisible = showSession
         if (showSession) {
             statReply.value.text = lastReply
+            val speeds = app.vpn.speeds.value
+            speedGraph.show(speeds)
+            fun speed(bytes: Long) = getString(R.string.speed_value, Formatter.formatShortFileSize(this, bytes))
+            speedReceived.text = getString(R.string.legend_received, speed(speeds.lastOrNull()?.rx ?: 0))
+            speedSent.text = getString(R.string.legend_sent, speed(speeds.lastOrNull()?.tx ?: 0))
             statDown.value.text = Formatter.formatShortFileSize(this, s.rxBytes)
             statUp.value.text = Formatter.formatShortFileSize(this, s.txBytes)
         }
@@ -739,6 +904,7 @@ class MainActivity : BaseActivity() {
     }
 
     companion object {
+        private val pings = mutableMapOf<String, Int?>()
         const val EXTRA_PAGE = "page"
         const val PAGE_HOME = "home"
         const val PAGE_PROFILES = "profiles"

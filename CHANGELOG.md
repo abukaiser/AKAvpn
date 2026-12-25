@@ -6,6 +6,9 @@ Versions are `1.2.<build>`; every build from `main` is published to
 [AKAvpn-releases](https://github.com/abukaiser/AKAvpn-releases/releases).
 
 ## 1.2 (not released yet)
+- New: home screen widget; pause for 5/15/60 minutes; connect on unknown Wi-Fi with trusted networks; server speed test (ping); QR code import (ZXing); app lock (androidx.biometric); daily data usage and a live speed graph; rename servers, with country flags; split tunneling "Only these use it"; the kill switch's real state on Home while connected (Android 10+); Bangla.
+- New permissions: camera (asked when scanning a QR code), location (asked only for trusted Wi-Fi names), network and Wi-Fi state, start after a restart.
+- Known limits: details of a rejected profile and the version notes are in English only. Android may end a pause a few minutes late while AKAvpn is closed, and may report a new Wi-Fi up to about 15 minutes late (longer in deep battery saving).
 - Settings › Updates: *Check automatically* (once a day when the app is opened, on by default) and *Send the App* (asks for a password; only its hash is in `UpdateLogic`), as in AKAyvid.
 - Fixed: the VPN couldn't start when an app chosen in split tunneling had been uninstalled.
 - Fixed: started by Always-on VPN, AKAvpn gave up when the network or server wasn't ready right after a restart. It now keeps trying.

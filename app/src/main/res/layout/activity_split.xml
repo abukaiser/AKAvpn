@@ -79,11 +79,37 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/splitIntro"
                 style="@style/AKAvpn.Text.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="@string/split_intro" />
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/modeGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/modeBypass"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/split_mode_bypass" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/modeOnly"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/split_mode_only" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <EditText
                 android:id="@+id/searchField"

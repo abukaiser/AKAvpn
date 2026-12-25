@@ -2,8 +2,11 @@ package com.akavpn.app.ui
 
 import android.Manifest
 import android.app.StatusBarManager
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
 import android.content.res.ColorStateList
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -34,6 +37,8 @@ import com.akavpn.app.data.SurfaceStyle
 import com.akavpn.app.data.ThemeMode
 import com.akavpn.app.system.ConnectionNotifier
 import com.akavpn.app.system.VpnTileService
+import com.akavpn.app.system.VpnWidget
+import com.akavpn.app.system.WifiAutoConnect
 import com.akavpn.app.update.UpdateState
 import com.akavpn.app.vpn.Phase
 import com.google.android.material.chip.Chip
@@ -49,6 +54,9 @@ class SettingsActivity : BaseActivity() {
 
     private lateinit var content: LinearLayout
     private var notificationSwitch: MaterialSwitch? = null
+    private var wifiSwitch: MaterialSwitch? = null
+    private var lockSwitch: MaterialSwitch? = null
+    private var trustedSubtitle: TextView? = null
     private var splitSubtitle: TextView? = null
     private var updateSubtitle: TextView? = null
     private lateinit var updateDialogs: UpdateDialogs
@@ -59,6 +67,17 @@ class SettingsActivity : BaseActivity() {
         if (!granted) Toast.makeText(this, R.string.notif_permission_denied, Toast.LENGTH_LONG).show()
         ConnectionNotifier.update(app)
     }
+
+    private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        setWifiAuto(result.resultCode == RESULT_OK)
+    }
+
+    private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) showTrusted()
+        else Toast.makeText(this, R.string.trusted_denied, Toast.LENGTH_LONG).show()
+    }
+
+    private val backgroundLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -141,6 +160,17 @@ class SettingsActivity : BaseActivity() {
                 settings.fontScale,
             ) { settings.fontScale = it; recreate() }
 
+            choice(
+                R.drawable.ic_globe, getString(R.string.set_language), null,
+                listOf("" to getString(R.string.language_system), "en" to "English", "bn" to "বাংলা"),
+                settings.language,
+            ) {
+                settings.language = it
+                ConnectionNotifier.update(app)
+                VpnWidget.update(app)
+                recreate()
+            }
+
             it.addView(inflate(R.layout.item_sample, it))
         }
 
@@ -149,6 +179,10 @@ class SettingsActivity : BaseActivity() {
             toggle(R.drawable.ic_bolt, getString(R.string.set_auto_connect), getString(R.string.set_auto_connect_sub), settings.autoConnect) { on ->
                 settings.autoConnect = on
             }
+            wifiSwitch = toggleSwitch(R.drawable.ic_wifi, getString(R.string.set_wifi_auto), getString(R.string.set_wifi_auto_sub), settings.wifiAutoConnect) { on ->
+                onWifiToggle(on)
+            }
+            trustedSubtitle = link(R.drawable.ic_check_circle, getString(R.string.trusted_title), trustedSummary()) { showTrusted() }
             link(R.drawable.ic_shield_check, getString(R.string.set_always_on), getString(R.string.set_always_on_sub)) {
                 Dialogs.killSwitch(this@SettingsActivity)
             }
@@ -164,6 +198,10 @@ class SettingsActivity : BaseActivity() {
                 Dialogs.applyNow(this@SettingsActivity)
             }
             link(R.drawable.ic_tile, getString(R.string.set_tile), getString(R.string.set_tile_sub)) { addTile() }
+            link(R.drawable.ic_widget, getString(R.string.set_widget), getString(R.string.widget_desc)) { addWidget() }
+            link(R.drawable.ic_chart, getString(R.string.usage_title), getString(R.string.set_usage_sub)) {
+                startActivity(Intent(this@SettingsActivity, UsageActivity::class.java))
+            }
         }
 
         // ---- Notifications
@@ -178,7 +216,10 @@ class SettingsActivity : BaseActivity() {
 
         // ---- Privacy & data
         section(R.drawable.ic_lock, R.string.sec_privacy) {
-            info(R.drawable.ic_lock, getString(R.string.privacy_title), getString(R.string.privacy_note))
+            lockSwitch = toggleSwitch(R.drawable.ic_lock, getString(R.string.set_app_lock), getString(R.string.set_app_lock_sub), settings.appLock) { on ->
+                onLockToggle(on)
+            }
+            info(R.drawable.ic_shield, getString(R.string.privacy_title), getString(R.string.privacy_note))
             link(R.drawable.ic_globe, getString(R.string.leaktest_title), getString(R.string.open_leak_test)) {
                 Dialogs.openUrl(this@SettingsActivity, MainActivity.LEAK_TEST_URL)
             }
@@ -233,6 +274,97 @@ class SettingsActivity : BaseActivity() {
         ConnectionNotifier.update(app)
     }
 
+    private fun hasPermission(name: String) = ContextCompat.checkSelfPermission(this, name) == PackageManager.PERMISSION_GRANTED
+
+    private fun onWifiToggle(on: Boolean) {
+        // Android's VPN permission can't be asked for later, in the background.
+        val question = if (on) VpnService.prepare(this) else null
+        if (question != null) vpnPermission.launch(question) else setWifiAuto(on)
+    }
+
+    private fun setWifiAuto(on: Boolean) {
+        settings.wifiAutoConnect = on
+        WifiAutoConnect.ignoreCurrent(app)
+        wifiSwitch?.let { sync(it, on) }
+        WifiAutoConnect.sync(app)
+    }
+
+    private fun trustedSummary(): String {
+        val names = settings.trustedWifi
+        return if (names.isEmpty()) getString(R.string.trusted_none) else names.sorted().joinToString(", ")
+    }
+
+    /** Untick to remove; the current Wi-Fi can be added. Android shows a Wi-Fi's name only to apps with location permission. */
+    private fun showTrusted() {
+        if (!hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.trusted_title)
+                .setMessage(R.string.trusted_why)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.continue_button) { _, _ ->
+                    locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                }
+                .show()
+            return
+        }
+        val current = WifiAutoConnect.ssid(this)
+        val names = (settings.trustedWifi + listOfNotNull(current)).sorted()
+        val b = MaterialAlertDialogBuilder(this).setTitle(R.string.trusted_title).setNegativeButton(R.string.cancel, null)
+        if (names.isEmpty()) {
+            b.setMessage(R.string.trusted_no_wifi)
+        } else {
+            val picked = settings.trustedWifi.toMutableSet()
+            b.setMultiChoiceItems(
+                names.map { if (it == current) getString(R.string.trusted_current, it) else it }.toTypedArray(),
+                names.map { it in picked }.toBooleanArray(),
+            ) { _, i, on -> if (on) picked += names[i] else picked -= names[i] }
+            b.setPositiveButton(R.string.ok) { _, _ ->
+                settings.trustedWifi = picked
+                trustedSubtitle?.text = trustedSummary()
+                if (picked.isNotEmpty()) askBackgroundLocation()
+            }
+        }
+        b.show()
+    }
+
+    /** Networks are joined while the app is closed; without "all the time" every Wi-Fi would look unknown then. */
+    private fun askBackgroundLocation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.trusted_title)
+            .setMessage(R.string.trusted_background)
+            .setNegativeButton(R.string.update_later, null)
+            .setPositiveButton(R.string.continue_button) { _, _ -> backgroundLocation.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }
+            .show()
+    }
+
+    private fun onLockToggle(on: Boolean) {
+        if (!on) {
+            settings.appLock = false
+        } else {
+            // Stays off until the fingerprint or PIN worked once.
+            lockSwitch?.let { sync(it, false) }
+            if (!AppLock.available(this)) {
+                Dialogs.message(this, getString(R.string.set_app_lock), getString(R.string.lock_unavailable))
+                return
+            }
+            AppLock.ask(this) {
+                app.lock.unlock()
+                settings.appLock = true
+                lockSwitch?.let { sync(it, true) }
+            }
+        }
+    }
+
+    private fun addWidget() {
+        val manager = AppWidgetManager.getInstance(this)
+        if (manager == null || !manager.isRequestPinAppWidgetSupported ||
+            !manager.requestPinAppWidget(ComponentName(this, VpnWidget::class.java), null, null)
+        ) {
+            Dialogs.message(this, getString(R.string.set_widget), getString(R.string.widget_manual))
+        }
+    }
+
     private fun addTile() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val sbm = getSystemService(StatusBarManager::class.java)
@@ -272,8 +404,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun splitSummary(): String {
-        val n = settings.excludedApps.size
-        return if (n == 0) getString(R.string.set_split_sub_none) else resources.getQuantityString(R.plurals.split_count, n, n)
+        return if (settings.splitActive) Dialogs.splitSummary(this) else getString(R.string.set_split_sub_none)
     }
 
     private fun styleSubtitle(s: SurfaceStyle) = getString(

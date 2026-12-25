@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.akavpn.app.R
+import com.akavpn.app.system.localized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -226,7 +227,7 @@ class AppUpdater(private val context: Context) {
             .setType("application/vnd.android.package-archive")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return start(Intent.createChooser(intent, context.getString(R.string.send_app)))
+        return start(Intent.createChooser(intent, context.localized().getString(R.string.send_app)))
     }
 
     /** Opens the releases page in the browser (when a release has no APK). Web addresses only. */

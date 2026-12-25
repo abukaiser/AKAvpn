@@ -68,12 +68,12 @@ class VpnTileService : TileService() {
         tile.state = if (s.phase == Phase.DISCONNECTED) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
         tile.label = getString(R.string.app_name)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = getString(
+            tile.subtitle = localized(app.settings).getString(
                 when (s.phase) {
                     Phase.CONNECTED -> R.string.tile_on
                     Phase.CONNECTING -> R.string.tile_connecting
                     Phase.DISCONNECTING -> R.string.tile_disconnecting
-                    Phase.DISCONNECTED -> R.string.tile_off
+                    Phase.DISCONNECTED -> if (s.pausedUntilEpochMillis > 0) R.string.paused else R.string.tile_off
                 },
             )
         }

@@ -20,6 +20,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.akavpn.app.R
+import com.akavpn.app.data.SplitMode
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,7 +29,7 @@ import kotlinx.coroutines.withContext
 import java.text.Collator
 
 /**
- * Split tunnelling: pick apps that connect directly instead of through the VPN.
+ * Split tunnelling: pick apps that connect directly instead of through the VPN, or the only apps that use it.
  * Changes are applied when leaving the screen, reconnecting if the VPN is on.
  */
 class SplitTunnelActivity : BaseActivity() {
@@ -38,16 +40,27 @@ class SplitTunnelActivity : BaseActivity() {
     private lateinit var emptyText: TextView
     private val adapter = AppAdapter()
     private var all: List<AppEntry> = emptyList()
-    private var excluded = mutableSetOf<String>()
-    private lateinit var initial: Set<String>
+    /** The apps switched on in the current mode: they skip the VPN, or are the only ones using it. */
+    private var chosen = mutableSetOf<String>()
+    private lateinit var initial: String
+
+    private val only get() = settings.splitMode == SplitMode.ONLY
+    private fun loadChosen() = (if (only) settings.onlyApps else settings.excludedApps).toMutableSet()
+
+    /** What the VPN would be started with; reconnecting is only needed when it changed. */
+    private fun signature(): String = when {
+        !settings.splitActive -> ""
+        only -> "only:" + settings.onlyApps.sorted()
+        else -> "bypass:" + settings.excludedApps.sorted()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_split)
         applySurfaces(findViewById(R.id.root))
-        excluded = settings.excludedApps.toMutableSet()
+        chosen = loadChosen()
         // Kept when the phone is rotated, so leaving afterwards still applies the changes.
-        initial = savedInstanceState?.getStringArrayList(KEY_INITIAL)?.toSet() ?: excluded.toSet()
+        initial = savedInstanceState?.getString(KEY_INITIAL) ?: signature()
 
         summary = findViewById(R.id.splitSummary)
         emptyText = findViewById(R.id.emptyText)
@@ -66,7 +79,7 @@ class SplitTunnelActivity : BaseActivity() {
 
         findViewById<View>(R.id.backButton).setOnClickListener { finish() }
         findViewById<View>(R.id.clearButton).setOnClickListener {
-            excluded.clear()
+            chosen.clear()
             save()
             adapter.notifyDataSetChanged()
         }
@@ -75,20 +88,30 @@ class SplitTunnelActivity : BaseActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) = filter(s?.toString().orEmpty())
         })
+        findViewById<MaterialButtonToggleGroup>(R.id.modeGroup).apply {
+            check(if (only) R.id.modeOnly else R.id.modeBypass)
+            addOnButtonCheckedListener { _, id, checked ->
+                if (!checked) return@addOnButtonCheckedListener
+                settings.splitMode = if (id == R.id.modeOnly) SplitMode.ONLY else SplitMode.BYPASS
+                chosen = loadChosen()
+                updateSummary()
+                loadApps()
+            }
+        }
         updateSummary()
         loadApps()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putStringArrayList(KEY_INITIAL, ArrayList(initial))
+        outState.putString(KEY_INITIAL, initial)
     }
 
     override fun onStop() {
         super.onStop()
         // Also when leaving with Home or Recents, not only with Back.
-        if (!isChangingConfigurations && excluded != initial) {
-            initial = excluded.toSet()
+        if (!isChangingConfigurations && signature() != initial) {
+            initial = signature()
             Dialogs.applyNow(this)
         }
     }
@@ -96,8 +119,8 @@ class SplitTunnelActivity : BaseActivity() {
     private fun loadApps() {
         lifecycleScope.launch {
             // Apps uninstalled since they were chosen would be counted but not listed.
-            val gone = withContext(Dispatchers.IO) { excluded.toSet().filterNot(::isInstalled) }
-            if (excluded.removeAll(gone.toSet())) save()
+            val gone = withContext(Dispatchers.IO) { chosen.toSet().filterNot(::isInstalled) }
+            if (chosen.removeAll(gone.toSet())) save()
             all = withContext(Dispatchers.IO) {
                 val pm = packageManager
                 val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -108,7 +131,7 @@ class SplitTunnelActivity : BaseActivity() {
                     .filter { it.packageName != packageName }
                     .map { AppEntry(it.packageName, pm.getApplicationLabel(it).toString(), runCatching { pm.getApplicationIcon(it) }.getOrNull()) }
                     // Apps already bypassing the VPN first, then alphabetical.
-                    .sortedWith(compareBy<AppEntry> { it.packageName !in excluded }.thenComparator { a, b -> collator.compare(a.label, b.label) })
+                    .sortedWith(compareBy<AppEntry> { it.packageName !in chosen }.thenComparator { a, b -> collator.compare(a.label, b.label) })
             }
             filter(findViewById<EditText>(R.id.searchField).text.toString())
         }
@@ -130,18 +153,18 @@ class SplitTunnelActivity : BaseActivity() {
     }
 
     private fun toggle(entry: AppEntry) {
-        if (!excluded.remove(entry.packageName)) excluded.add(entry.packageName)
+        if (!chosen.remove(entry.packageName)) chosen.add(entry.packageName)
         save()
     }
 
     private fun save() {
-        settings.excludedApps = excluded
+        if (only) settings.onlyApps = chosen else settings.excludedApps = chosen
         updateSummary()
     }
 
     private fun updateSummary() {
-        val n = excluded.size
-        summary.text = if (n == 0) getString(R.string.split_none) else resources.getQuantityString(R.plurals.split_count, n, n)
+        summary.text = Dialogs.splitSummary(this)
+        findViewById<TextView>(R.id.splitIntro).setText(if (only) R.string.split_only_intro else R.string.split_intro)
     }
 
     private inner class AppAdapter : RecyclerView.Adapter<AppAdapter.Holder>() {
@@ -170,8 +193,9 @@ class SplitTunnelActivity : BaseActivity() {
             h.name.text = e.label
             h.pkg.text = e.packageName
             fun refresh() {
-                val bypass = e.packageName in excluded
-                h.sw.isChecked = bypass
+                val on = e.packageName in chosen
+                h.sw.isChecked = on
+                val bypass = if (only) !on && chosen.isNotEmpty() else on
                 h.itemView.contentDescription = getString(if (bypass) R.string.split_bypass_desc else R.string.split_protected_desc, e.label)
             }
             refresh()

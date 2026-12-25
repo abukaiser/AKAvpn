@@ -53,10 +53,7 @@ class ProfileStore(context: Context) {
 
     fun add(displayName: String, valid: ImportResult.Valid): Profile = synchronized(lock) {
         val existing = list()
-        val base = displayName.ifBlank { "VPN profile" }
-        var name = base
-        var n = 2
-        while (existing.any { it.name == name }) name = "$base (${n++})"
+        val name = uniqueName(displayName, existing)
 
         val profile = Profile(
             id = UUID.randomUUID().toString(),
@@ -71,6 +68,20 @@ class ProfileStore(context: Context) {
         save(existing + profile)
         if (existing.isEmpty()) selectedId = profile.id
         profile
+    }
+
+    fun rename(id: String, displayName: String) = synchronized(lock) {
+        val all = list()
+        val name = uniqueName(displayName.trim(), all.filterNot { it.id == id })
+        save(all.map { if (it.id == id) it.copy(name = name) else it })
+    }
+
+    private fun uniqueName(displayName: String, others: List<Profile>): String {
+        val base = displayName.ifBlank { "VPN profile" }
+        var name = base
+        var n = 2
+        while (others.any { it.name == name }) name = "$base (${n++})"
+        return name
     }
 
     /** Decrypts the saved config. Only call when connecting. */

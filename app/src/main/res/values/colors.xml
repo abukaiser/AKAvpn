@@ -57,4 +57,8 @@
     <color name="accent_rose">#FB7196</color>
     <color name="accent_rose_on">#3A0A18</color>
     <color name="accent_rose_container">#3A1723</color>
+
+    <!-- Charts: fixed, so they mean the same in every color theme. Checked for color-blind readers. -->
+    <color name="chart_received">#3987E5</color>
+    <color name="chart_sent">#C98500</color>
 </resources>

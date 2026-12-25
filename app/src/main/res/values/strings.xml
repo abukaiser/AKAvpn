@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AKAvpn</string>
+    <string name="app_name" translatable="false">AKAvpn</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -43,7 +43,6 @@
     <string name="profiles_hint">Tap a profile to use it. If you\'re connected, the VPN switches over.</string>
     <string name="profile_subtitle">%1$s\n%2$s</string>
     <string name="delete">Delete</string>
-    <string name="delete_icon_desc">Delete profile %1$s</string>
     <string name="selected_desc">Selected</string>
     <string name="not_selected_desc">Not selected</string>
 
@@ -152,7 +151,7 @@ In VPN settings, tap the gear next to AKAvpn, then turn on “Always-on VPN” a
     <string name="set_auto_connect_sub">Connect to your selected server as soon as you open AKAvpn.</string>
     <string name="set_always_on">Always-on &amp; kill switch</string>
     <string name="set_always_on_sub">Block the internet without the VPN and reconnect after restarts. Set in Android\'s VPN settings.</string>
-    <string name="set_split_sub_none">All apps use the VPN. Tap to let chosen apps bypass it.</string>
+    <string name="set_split_sub_none">All apps use the VPN. Tap to choose which apps do.</string>
     <string name="set_tile">Quick Settings tile</string>
     <string name="set_tile_sub">Connect or disconnect from the notification shade.</string>
     <string name="tile_manual">Swipe down twice from the top of the screen, tap the pencil (edit) icon, then drag the AKAvpn tile into your active tiles.</string>
@@ -176,10 +175,11 @@ In VPN settings, tap the gear next to AKAvpn, then turn on “Always-on VPN” a
     <string name="set_help">Help &amp; guides</string>
     <string name="set_help_sub">Get a free profile, set up the kill switch, run a leak test.</string>
     <string name="set_licenses">Open-source licenses</string>
-    <string name="set_licenses_sub">WireGuard, AndroidX, Material Components, fonts</string>
+    <string name="set_licenses_sub">WireGuard, AndroidX, Material Components, ZXing, fonts</string>
     <string name="licenses_body">• WireGuard Android library: Apache License 2.0, © WireGuard LLC
 • AndroidX and Material Components: Apache License 2.0, © Google
 • Kotlin and kotlinx.coroutines: Apache License 2.0, © JetBrains
+• ZXing and ZXing Android Embedded: Apache License 2.0
 • Nunito and Lexend fonts: SIL Open Font License 1.1
 
 “WireGuard” is a registered trademark of Jason A. Donenfeld.</string>

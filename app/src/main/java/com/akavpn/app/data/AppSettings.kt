@@ -24,6 +24,9 @@ enum class DnsChoice(val servers: List<String>) {
     ADGUARD(listOf("94.140.14.14", "94.140.15.15")),
 }
 
+/** What split tunneling's app list means: apps that skip the VPN, or the only apps that use it. */
+enum class SplitMode { BYPASS, ONLY }
+
 /** App preferences. Nothing secret is stored here. */
 class AppSettings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -61,7 +64,48 @@ class AppSettings(context: Context) {
         get() = enumOr(KEY_DNS, DnsChoice.PROFILE)
         set(v) = prefs.edit { putString(KEY_DNS, v.name) }
 
-    /** Apps that bypass the VPN (split tunnelling). */
+    var splitMode: SplitMode
+        get() = enumOr(KEY_SPLIT_MODE, SplitMode.BYPASS)
+        set(v) = prefs.edit { putString(KEY_SPLIT_MODE, v.name) }
+
+    /** The only apps that use the VPN, in [SplitMode.ONLY]. While empty, every app uses it. */
+    var onlyApps: Set<String>
+        get() = prefs.getStringSet(KEY_ONLY, emptySet())?.toSet() ?: emptySet()
+        set(v) = prefs.edit { putStringSet(KEY_ONLY, v.toSet()) }
+
+    /** Some apps currently connect outside the VPN. */
+    val splitActive: Boolean get() = if (splitMode == SplitMode.ONLY) onlyApps.isNotEmpty() else excludedApps.isNotEmpty()
+
+    /** "" follows the phone; otherwise a language code ("en", "bn"). */
+    var language: String
+        get() = prefs.getString(KEY_LANGUAGE, "").orEmpty()
+        set(v) = prefs.edit { putString(KEY_LANGUAGE, v) }
+
+    /** Ask for the fingerprint or screen lock when AKAvpn is opened. */
+    var appLock: Boolean
+        get() = prefs.getBoolean(KEY_APP_LOCK, false)
+        set(v) = prefs.edit { putBoolean(KEY_APP_LOCK, v) }
+
+    /** Connect when the phone joins a Wi-Fi network that isn't in [trustedWifi]. */
+    var wifiAutoConnect: Boolean
+        get() = prefs.getBoolean(KEY_WIFI_AUTO, false)
+        set(v) = prefs.edit { putBoolean(KEY_WIFI_AUTO, v) }
+
+    var trustedWifi: Set<String>
+        get() = prefs.getStringSet(KEY_TRUSTED, emptySet())?.toSet() ?: emptySet()
+        set(v) = prefs.edit { putStringSet(KEY_TRUSTED, v.toSet()) }
+
+    /** The Wi-Fi connection already dealt with, so turning the VPN off there by hand is respected. */
+    var lastWifiHandled: String
+        get() = prefs.getString(KEY_LAST_WIFI, "").orEmpty()
+        set(v) = prefs.edit { putString(KEY_LAST_WIFI, v) }
+
+    /** When a paused VPN connects again (wall clock); 0 when not paused. Survives the app being closed. */
+    var pausedUntil: Long
+        get() = prefs.getLong(KEY_PAUSED, 0)
+        set(v) = prefs.edit { putLong(KEY_PAUSED, v) }
+
+    /** Apps that bypass the VPN, in [SplitMode.BYPASS]. */
     var excludedApps: Set<String>
         get() = prefs.getStringSet(KEY_EXCLUDED, emptySet())?.toSet() ?: emptySet()
         set(v) = prefs.edit { putStringSet(KEY_EXCLUDED, v.toSet()) }
@@ -86,6 +130,14 @@ class AppSettings(context: Context) {
         private const val KEY_NOTIFICATION = "notification"
         private const val KEY_HAPTICS = "haptics"
         private const val KEY_DNS = "dns"
+        private const val KEY_SPLIT_MODE = "split_mode"
+        private const val KEY_ONLY = "only_apps"
+        private const val KEY_LANGUAGE = "language"
+        private const val KEY_APP_LOCK = "app_lock"
+        private const val KEY_WIFI_AUTO = "wifi_auto"
+        private const val KEY_TRUSTED = "trusted_wifi"
+        private const val KEY_LAST_WIFI = "last_wifi"
+        private const val KEY_PAUSED = "paused_until"
         private const val KEY_AUTO_UPDATE = "auto_update"
         private const val KEY_EXCLUDED = "excluded_apps"
     }
